@@ -23,7 +23,7 @@ D_PLUME_TOP_KM = 300.0    # below oceanic asthenosphere / lithosphere
 DVS_THRESH_PCT = -0.5     # -0.5% shear-velocity contour
 LLSVP_MEAN_DRHO = 0.005   # +0.5% volume-weighted mean excess (Lau et al. 2017)
 R_RHO_VS_THERMAL = 0.25   # d ln rho / d ln v_S for thermal plumes
-PLUME_CORRIDOR_DEG = 8.0  # great-circle corridor around selected hotspots (French & Romanowicz 2015)
+PLUME_CORRIDOR_DEG = 8.0  # great-circle geographic search window around selected hotspots (French & Romanowicz 2015)
 
 SELECTED_HOTSPOTS = [
     ("Hawaii", 19.0, -155.0),

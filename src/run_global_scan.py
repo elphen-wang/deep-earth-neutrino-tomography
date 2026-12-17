@@ -65,7 +65,7 @@ def main():
     flux_pol = load_daemon_flux("IceCube-DeepCore")
 
     def prep_det_ops(thresh, sigE, sigZ):
-        mE = migration_E(sigE)
+        mE_map = {0: migration_E(sigE[0]), 1: migration_E(sigE[1])} if isinstance(sigE, tuple) else {0: migration_E(sigE), 1: migration_E(sigE)}
         mZ = migration_Z(sigZ)
         keep = E_AN >= thresh
         K_const = (1.0 * MT) * 0.80 * NA_PER_G * dOMEGA * dE_AN
@@ -81,33 +81,34 @@ def main():
         N0 = np.zeros_like(R0)
         for isam in range(2):
             x0 = np.tensordot(mZ, R0[isam], axes=(1, 0))
-            N0[isam] = np.moveaxis(np.tensordot(mE, x0, axes=(1, 2)), 0, 2)
+            N0[isam] = np.moveaxis(np.tensordot(mE_map[isam], x0, axes=(1, 2)), 0, 2)
         N0 = N0[..., keep]
         invN0_np = np.where(N0 > 0, 1.0 / np.maximum(N0, 1e-300), 0.0) * SEC_PER_YR
-        ops_cpu = (w_raw, mZ, mE[keep, :], invN0_np)
+        mE_k = np.stack([mE_map[0][keep, :], mE_map[1][keep, :]], axis=0)
+        ops_cpu = (w_raw, mZ, mE_k, invN0_np)
         ops_gpu = (
             cp.asarray(w_raw, dtype=cp.float64),
             cp.asarray(mZ, dtype=cp.float64),
-            cp.asarray(mE[keep, :], dtype=cp.float64),
+            cp.asarray(mE_k, dtype=cp.float64),
             cp.asarray(invN0_np, dtype=cp.float64),
         )
         return ops_gpu, ops_cpu
 
     ops_next_gpu, ops_next_cpu = prep_det_ops(1.0, 0.12, 5.0)
-    ops_orca_gpu, ops_orca_cpu = prep_det_ops(2.0, 0.25, 7.5)
+    ops_orca_gpu, ops_orca_cpu = prep_det_ops(2.0, (0.275, 0.30), 7.5)
 
     def fisher_gpu(dP_gpu, ops):
         w_raw, mZ, mE_k, invN0 = ops
         R = cp.einsum("mkzpenab,szenab->mkszpe", dP_gpu, w_raw)
         N_z = cp.einsum("rz,mkszpe->mksrpe", mZ, R)
-        N = cp.einsum("qe,mksrpe->mksrpq", mE_k, N_z)
+        N = cp.einsum("sqe,mksrpe->mksrpq", mE_k, N_z)
         return cp.einsum("misrpq,mjsrpq,srpq->mij", N, N, invN0)
 
     def fisher_cpu(dP_np, ops):
         w_raw, mZ, mE_k, invN0 = ops
         R = np.einsum("mkzpenab,szenab->mkszpe", dP_np, w_raw, optimize=True)
         N_z = np.einsum("rz,mkszpe->mksrpe", mZ, R, optimize=True)
-        N = np.einsum("qe,mksrpe->mksrpq", mE_k, N_z, optimize=True)
+        N = np.einsum("sqe,mksrpe->mksrpq", mE_k, N_z, optimize=True)
         return np.einsum("misrpq,mjsrpq,srpq->mij", N, N, invN0, optimize=True)
 
     # Full-globe 1 deg x 1 deg grid: 181 latitudes in [-90, +90] x 360 longitudes in [-180, +180)
@@ -261,7 +262,7 @@ def main():
 
     mE_next = migration_E(0.12)
     mZ_next = migration_Z(5.0)
-    mE_orca = migration_E(0.25)
+    mE_orca = {"e-like": migration_E(0.275), "mu-like": migration_E(0.30)}
     mZ_orca = migration_Z(7.5)
 
     special_summary = {}
@@ -297,8 +298,8 @@ def main():
                   for md in ["mu_only", "e_only", "e+mu", "mu_cid", "e+mu_cid", "full_cid"]}
 
     archetypes = {
-        "ORCA_class_at_ORCA":        dict(dP=dP_sem_c["ORCA_site"],     flux=flux_mid, eff=0.80, thresh=2.0, sigE=0.25, sigZ=7.5, mode="e+mu"),
-        "ORCA_class_at_OptSite":     dict(dP=dP_opt,                    flux=opt_flux, eff=0.80, thresh=2.0, sigE=0.25, sigZ=7.5, mode="e+mu"),
+        "ORCA_class_at_ORCA":        dict(dP=dP_sem_c["ORCA_site"],     flux=flux_mid, eff=0.80, thresh=2.0, sigE=(0.275, 0.30), sigZ=7.5, mode="e+mu"),
+        "ORCA_class_at_OptSite":     dict(dP=dP_opt,                    flux=opt_flux, eff=0.80, thresh=2.0, sigE=(0.275, 0.30), sigZ=7.5, mode="e+mu"),
         "NextGen_Water_at_ORCA":     dict(dP=dP_sem_c["ORCA_site"],     flux=flux_mid, eff=0.80, thresh=1.0, sigE=0.12, sigZ=5.0, mode="e+mu"),
         "NextGen_Ice_at_SouthPole":  dict(dP=dP_sem_c["SouthPole_site"],flux=flux_pol, eff=0.80, thresh=1.0, sigE=0.12, sigZ=5.0, mode="e+mu"),
         "NextGen_Water_at_SWPac":    dict(dP=dP_sem_c[opt_pac_site],    flux=flux_mid, eff=0.80, thresh=1.0, sigE=0.12, sigZ=5.0, mode="e+mu"),
@@ -312,8 +313,9 @@ def main():
     }
     arch_out = {}
     for aname, cfg in archetypes.items():
+        mE_cfg = {"e-like": migration_E(cfg["sigE"][0]), "mu-like": migration_E(cfg["sigE"][1])} if isinstance(cfg["sigE"], tuple) else migration_E(cfg["sigE"])
         r = eval_detector(P0, cfg["dP"], cfg["flux"], eff=cfg["eff"], thresh=cfg["thresh"],
-                          mE=migration_E(cfg["sigE"]), mZ=migration_Z(cfg["sigZ"]), mode=cfg["mode"])
+                          mE=mE_cfg, mZ=migration_Z(cfg["sigZ"]), mode=cfg["mode"])
         tuzo, jason, ll, pl = r["single"][0], r["single"][1], r["llsvp_group"], r["plume_group"]
         best_sp, all13 = max(r["single"][2:5]), r["all13_plumes"]
         arch_out[aname] = {

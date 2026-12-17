@@ -91,12 +91,8 @@ def make_fig1():
     n_vec /= np.linalg.norm(n_vec)
     e2 = np.cross(n_vec, e1)
 
-    dep_s, lat_s, lon_s, v_s = _load_continuous_dvs("SEMUCB-WM1_dvs.nc")
-    llsvp_3d = (tmpl[0] + tmpl[1])
-    plume_cont = np.where((dep_s[:, None, None] >= 300.0) & (llsvp_3d <= 0.0) & (v_s < -0.5),
-                          0.25 * v_s * 0.01, 0.0).astype(np.float32)
-    combined_3d = (llsvp_3d + plume_cont)[None, ...]
-    mod_vis = em3d.RegularGrid3DModel(dep_s, lat_s, lon_s, combined_3d)
+    combined_3d = (tmpl[0] + tmpl[1] + tmpl[5])[None, ...]
+    mod_vis = em3d.RegularGrid3DModel(dep, lat, lon, combined_3d)
 
     theta_gc = np.linspace(0.0, 2.0 * np.pi, 361)
     r_grid = np.linspace(3480.0, 6311.0, 150)

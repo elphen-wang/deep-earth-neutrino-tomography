@@ -330,7 +330,7 @@ def make_fig4():
 
     base = arch["ORCA_class_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]
     configs = [
-        ("ORCA-class @ ORCA\n(2 GeV, 25%, 7.5°, e+μ)", arch["ORCA_class_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]),
+        ("ORCA-class @ ORCA\n(2 GeV, 27.5/30%, 7.5°, e+μ)", arch["ORCA_class_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]),
         ("ORCA-class @ SW IO\n(siting gain alone)", arch["ORCA_class_at_OptSite"]["dchi2_Mt_yr"]["llsvp_group"]),
         ("Next-Gen Ice @ South Pole\n(1 GeV, 12%, 5°, e+μ)", arch["NextGen_Ice_at_SouthPole"]["dchi2_Mt_yr"]["llsvp_group"]),
         ("Next-Gen Water @ ORCA\n(1 GeV, 12%, 5°, e+μ)", arch["NextGen_Water_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]),

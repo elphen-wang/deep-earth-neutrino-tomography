@@ -340,12 +340,13 @@ def eval_detector(P0, dP, flux, *, mass_mt=1.0, eff=0.80, thresh=1.0, mE, mZ, mo
                 RC[isam, k] += w * dP[k, :, :, :, nb, ia, ib]
     N0 = np.zeros_like(R0)
     NC = np.zeros_like(RC)
-    for isam in range(len(samples)):
+    for isam, (lab, _beta, _cols) in enumerate(samples):
+        mE_i = mE[lab] if isinstance(mE, dict) else mE
         x0 = np.tensordot(mZ, R0[isam], axes=(1, 0))
-        N0[isam] = np.moveaxis(np.tensordot(mE, x0, axes=(1, 2)), 0, 2)
+        N0[isam] = np.moveaxis(np.tensordot(mE_i, x0, axes=(1, 2)), 0, 2)
         for k in range(n_t):
             xc = np.tensordot(mZ, RC[isam, k], axes=(1, 0))
-            NC[isam, k] = np.moveaxis(np.tensordot(mE, xc, axes=(1, 2)), 0, 2)
+            NC[isam, k] = np.moveaxis(np.tensordot(mE_i, xc, axes=(1, 2)), 0, 2)
     keep = E_AN >= thresh
     N0[..., ~keep] = 0.0
     NC[..., ~keep] = 0.0
