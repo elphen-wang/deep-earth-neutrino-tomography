@@ -192,7 +192,7 @@ def make_fig3():
     _, _, log_pl13 = _interp_periodic(lat_g, lon_g, z["grid_all13"])
 
     peak_s = 10.0 ** float(log_ll.max())
-    lv85 = np.log10(0.85 * peak_s)
+    lv90 = np.log10(0.90 * peak_s)
 
     io_la, io_lo = rm["best_llsvp_coords"]
     pa_la, pa_lo = rm["best_pacific_coords"]
@@ -211,9 +211,9 @@ def make_fig3():
     ax1.contour(lon_f, lat_f, log_ll, levels=[-4.7, -4.5, -4.3], colors="white", linewidths=0.42, linestyles="dashed", alpha=0.58)
     ax1.contour(lon_f, lat_f, log_s40, levels=[-4.30], colors=S40_COL, linewidths=0.75, linestyles="--", alpha=0.90, zorder=4)
 
-    # Fine emerald solid >=85% global peak siting arc (100% physics-computed)
-    ax1.contour(lon_f, lat_f, log_ll, levels=[lv85], colors="black", linewidths=1.35, linestyles="solid", alpha=0.72, zorder=5)
-    ax1.contour(lon_f, lat_f, log_ll, levels=[lv85], colors=ARC_COL, linewidths=0.82, linestyles="solid", alpha=1.0, zorder=6)
+    # Fine emerald solid >=90% global peak siting arc (100% physics-computed)
+    ax1.contour(lon_f, lat_f, log_ll, levels=[lv90], colors="black", linewidths=1.35, linestyles="solid", alpha=0.72, zorder=5)
+    ax1.contour(lon_f, lat_f, log_ll, levels=[lv90], colors=ARC_COL, linewidths=0.82, linestyles="solid", alpha=1.0, zorder=6)
 
     draw_continents(ax1, color="white", alpha=0.52, lw=0.55)
 
@@ -226,8 +226,8 @@ def make_fig3():
     ax1.plot([pa_lo], [pa_la], marker="*", ls="none", ms=7.6, mfc="#4cc9f0", mec="black", mew=0.50, zorder=9)
 
     ax1.annotate(
-        r"$\geq\!85\%$ peak" + "\n" + r"siting arc",
-        xy=(66.0, -24.0), xytext=(80.0, -52.0),
+        r"$\geq\!90\%$ peak" + "\n" + r"siting arc",
+        xy=(63.5, -24.0), xytext=(80.0, -52.0),
         color="#dcfce7", fontsize=5.0, fontweight="bold", ha="left", va="center",
         bbox=dict(boxstyle="round,pad=0.14", fc="black", ec=ARC_COL, lw=0.50, alpha=0.80),
         arrowprops=dict(arrowstyle="->", color=ARC_COL, lw=0.80, connectionstyle="arc3,rad=-0.15"),
@@ -261,7 +261,7 @@ def make_fig3():
 
     leg_a_handles = [
         Line2D([], [], marker="*", ls="none", ms=7.0, mfc="#ffd166", mec="black", mew=0.45, label=f"SW IO ({_fmt_coord(io_la, io_lo)})"),
-        Line2D([], [], color=ARC_COL, lw=1.05, ls="-", label=r"$\geq 85\%$ peak arc"),
+        Line2D([], [], color=ARC_COL, lw=1.05, ls="-", label=r"$\geq 90\%$ peak arc"),
         Line2D([], [], marker="*", ls="none", ms=6.5, mfc="#4cc9f0", mec="black", mew=0.45, label=f"S. Pac. ({_fmt_coord(pa_la, pa_lo)})"),
         Line2D([], [], color="#0097a7", lw=0.95, ls="--", label=r"S40RTS ($10^{-4.30}$)"),
     ]
