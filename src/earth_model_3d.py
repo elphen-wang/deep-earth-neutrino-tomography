@@ -18,7 +18,7 @@ CACHE_PATH = REPO_ROOT / "results" / "earth_model_3d_templates.npz"
 
 R_EARTH_KM = 6371.0
 R_CMB_KM = 3480.0
-D_LLSVP_TOP_KM = 1891.0   # lowermost 1000 km of mantle (0 <= h <= 1000 km above CMB)
+D_LLSVP_TOP_KM = 2224.0   # basal two-thirds of lowermost 1000 km (0 <= h <= 667 km above CMB; Lau et al. 2017)
 D_PLUME_TOP_KM = 300.0    # below oceanic asthenosphere / lithosphere
 DVS_THRESH_PCT = -0.5     # -0.5% shear-velocity contour
 LLSVP_MEAN_DRHO = 0.005   # +0.5% volume-weighted mean excess (Lau et al. 2017)

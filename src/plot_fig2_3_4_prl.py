@@ -207,9 +207,9 @@ def make_fig3():
     ARC_COL = "#22c55e"
     S40_COL = "#00e5ff"
 
-    im1 = ax1.pcolormesh(lon_f, lat_f, log_ll, cmap="inferno", shading="auto", rasterized=True, vmin=-4.85, vmax=-3.78)
-    ax1.contour(lon_f, lat_f, log_ll, levels=[-4.3, -4.1, -3.95], colors="white", linewidths=0.42, linestyles="dashed", alpha=0.58)
-    ax1.contour(lon_f, lat_f, log_s40, levels=[-3.95], colors=S40_COL, linewidths=0.75, linestyles="--", alpha=0.90, zorder=4)
+    im1 = ax1.pcolormesh(lon_f, lat_f, log_ll, cmap="inferno", shading="auto", rasterized=True, vmin=-5.10, vmax=-4.10)
+    ax1.contour(lon_f, lat_f, log_ll, levels=[-4.7, -4.5, -4.3], colors="white", linewidths=0.42, linestyles="dashed", alpha=0.58)
+    ax1.contour(lon_f, lat_f, log_s40, levels=[-4.30], colors=S40_COL, linewidths=0.75, linestyles="--", alpha=0.90, zorder=4)
 
     # Fine emerald solid >=85% global peak siting arc (100% physics-computed)
     ax1.contour(lon_f, lat_f, log_ll, levels=[lv85], colors="black", linewidths=1.35, linestyles="solid", alpha=0.72, zorder=5)
@@ -263,14 +263,14 @@ def make_fig3():
         Line2D([], [], marker="*", ls="none", ms=7.0, mfc="#ffd166", mec="black", mew=0.45, label=f"SW IO ({_fmt_coord(io_la, io_lo)})"),
         Line2D([], [], color=ARC_COL, lw=1.05, ls="-", label=r"$\geq 85\%$ peak arc"),
         Line2D([], [], marker="*", ls="none", ms=6.5, mfc="#4cc9f0", mec="black", mew=0.45, label=f"S. Pac. ({_fmt_coord(pa_la, pa_lo)})"),
-        Line2D([], [], color="#0097a7", lw=0.95, ls="--", label=r"S40RTS ($10^{-3.95}$)"),
+        Line2D([], [], color="#0097a7", lw=0.95, ls="--", label=r"S40RTS ($10^{-4.30}$)"),
     ]
     cax1.legend(
         handles=leg_a_handles, loc="upper center", bbox_to_anchor=(0.50, -3.25),
         ncol=2, frameon=False, fontsize=6.0, handlelength=1.4, handletextpad=0.38, columnspacing=1.10, labelspacing=0.32,
     )
 
-    im2 = ax2.pcolormesh(lon_f, lat_f, log_pl13, cmap="magma", shading="auto", rasterized=True, vmin=-6.8, vmax=-4.82)
+    im2 = ax2.pcolormesh(lon_f, lat_f, log_pl13, cmap="magma", shading="auto", rasterized=True, vmin=-6.8, vmax=-4.75)
     ax2.contour(lon_f, lat_f, log_pl13, levels=[-6.0, -5.5, -5.0], colors="white", linewidths=0.50, alpha=0.78)
     draw_continents(ax2, color="white", alpha=0.52, lw=0.55)
 

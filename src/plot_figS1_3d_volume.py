@@ -113,7 +113,7 @@ def make_figS1():
     plume_pct = tmpl[5] * 100.0
 
     # Fine 2-deg layered sampling for crisp volumetric clouds
-    ll_depths_km = np.arange(1950, 2885, 80)
+    ll_depths_km = np.arange(2240, 2885, 65)
     pl_depths_km = np.arange(350, 2750, 90)
     ll_iz = [int(np.argmin(np.abs(dep - d))) for d in ll_depths_km]
     pl_iz = [int(np.argmin(np.abs(dep - d))) for d in pl_depths_km]
