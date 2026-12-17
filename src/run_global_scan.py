@@ -218,24 +218,27 @@ def main():
         s40_tuzo=s40_tuzo, s40_jason=s40_jason, s40_llsvp=s40_llsvp,
     )
 
-    iy_ll, ix_ll = np.unravel_index(np.argmax(grid_llsvp), grid_llsvp.shape)
-    iy_40, ix_40 = np.unravel_index(np.argmax(s40_llsvp), s40_llsvp.shape)
-    iy_p3, ix_p3 = np.unravel_index(np.argmax(grid_plume), grid_plume.shape)
-    iy_13, ix_13 = np.unravel_index(np.argmax(grid_all13), grid_all13.shape)
-    pa_mask = (lon_grid[None, :] < -70) | (lon_grid[None, :] > 110)
-    iy_pa, ix_pa = np.unravel_index(np.argmax(np.where(pa_mask, grid_llsvp, -1.0)), grid_llsvp.shape)
-    io_mask = (
-        ((lat_grid[:, None] >= -12) & (lat_grid[:, None] <= 12) & (lon_grid[None, :] >= 50) & (lon_grid[None, :] <= 74))
-        | ((lat_grid[:, None] >= -40) & (lat_grid[:, None] <= -12) & (lon_grid[None, :] >= 52) & (lon_grid[None, :] <= 80))
-    )
-    iy_io, ix_io = np.unravel_index(np.argmax(np.where(io_mask, grid_llsvp, -1.0)), grid_llsvp.shape)
+    etopo = np.load(DATA_DIR / "etopo1_1deg.npz")
+    elev = etopo["elevation_m"]
+    ocean_mask = (elev <= -2500.0) & (elev >= -4500.0)
+    ocean_4km = (elev <= -2500.0) & (elev >= -4000.0)
+    pa_mask = ocean_mask & ((lon_grid[None, :] < -70) | (lon_grid[None, :] > 110))
+
+    iy_ll, ix_ll = np.unravel_index(int(np.argmax(grid_llsvp)), grid_llsvp.shape)
+    iy_io, ix_io = np.unravel_index(int(np.argmax(np.where(ocean_mask, grid_llsvp, -1.0))), grid_llsvp.shape)
+    iy_4k, ix_4k = np.unravel_index(int(np.argmax(np.where(ocean_4km, grid_llsvp, -1.0))), grid_llsvp.shape)
+    iy_40, ix_40 = np.unravel_index(int(np.argmax(np.where(ocean_mask, s40_llsvp, -1.0))), s40_llsvp.shape)
+    iy_pa, ix_pa = np.unravel_index(int(np.argmax(np.where(pa_mask, grid_llsvp, -1.0))), grid_llsvp.shape)
+    iy_p3, ix_p3 = np.unravel_index(int(np.argmax(np.where(ocean_mask, grid_plume, -1.0))), grid_plume.shape)
+    iy_13, ix_13 = np.unravel_index(int(np.argmax(np.where(ocean_mask, grid_all13, -1.0))), grid_all13.shape)
 
     cand_sites = {
         "Global_SEMUCB_Peak":    (float(lat_grid[iy_ll]), float(lon_grid[ix_ll])),
         "Deep_IO_LLSVP_Peak":    (float(lat_grid[iy_io]), float(lon_grid[ix_io])),
+        "Deep_IO_4km_Cap":       (float(lat_grid[iy_4k]), float(lon_grid[ix_4k])),
         "Global_S40RTS_Peak":    (float(lat_grid[iy_40]), float(lon_grid[ix_40])),
         "Pacific_LLSVP_Peak":    (float(lat_grid[iy_pa]), float(lon_grid[ix_pa])),
-        "W_Indian_Ocean_Somali": (10.0, 52.0),
+        "W_Indian_Ocean_Somali": (9.0, 52.0),
         "SW_Indian_Ocean":       (-28.0, 65.0),
         "Eq_W_Indian_Ocean":     (0.0, 60.0),
         "East_Africa_land":      (10.0, 42.0),

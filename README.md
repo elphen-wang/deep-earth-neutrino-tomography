@@ -15,7 +15,7 @@ This repository provides a self-contained implementation of the calculations rep
 3. **Eight-Facility Likelihood Analysis (`src/run_8facilities.py`)**:
    Computes profiled Poisson likelihood-ratio $\chi^2$ sensitivities with damped Newton-Raphson profiling at CMB-split $16\times 16$ Gauss-Legendre/azimuthal quadrature for KM3NeT-ORCA, IceCube Upgrade, IceCube DeepCore, ESS$\nu$SB, INO-ICAL, Hyper-Kamiokande, DUNE, and Super-Kamiokande.
 4. **Full-Globe Siting Scan and Detector Roadmap (`src/run_global_scan.py`)**:
-   Scans all $65{,}160$ surface sites ($1^\circ\times 1^\circ$, $\theta\in[-90^\circ,+90^\circ]$, $\phi\in[-180^\circ,+180^\circ)$) concurrently across CUDA GPU and OpenMP CPU workers, evaluates 19 candidate and existing sites across all 30 energy bins, and performs detector parameter sweeps ($E_{\mathrm{th}}$, $\sigma_E/E$, $\sigma_\theta$, flavor and charge identification).
+   Scans all $65{,}160$ surface sites ($1^\circ\times 1^\circ$, $\theta\in[-90^\circ,+90^\circ]$, $\phi\in[-180^\circ,+180^\circ)$) concurrently across CUDA GPU and OpenMP CPU workers, applies the NOAA ETOPO1 $2.5$--$4.5$ km deep-ocean bathymetry window (`data/etopo1_1deg.npz`) to select deployable ocean sites, evaluates 20 candidate and existing sites across all 30 energy bins, and performs detector parameter sweeps ($E_{\mathrm{th}}$, $\sigma_E/E$, $\sigma_\theta$, flavor and charge identification).
 5. **Direct-PDF Publication Figures (`src/plot_fig1_earth_model.py`, `src/plot_fig2_3_4_prl.py`, `src/plot_figS1_3d_volume.py`)**:
    Reproduces Figs. 1-4 of the Letter and Fig. S1 of the Supplementary Material directly as vector/high-DPI PDFs.
 
@@ -27,6 +27,7 @@ This repository provides a self-contained implementation of the calculations rep
 ├── requirements.txt
 ├── data/
 │   ├── README.md                    # Instructions for downloading SEMUCB-WM1 & S40RTS NetCDF grids
+│   ├── etopo1_1deg.npz              # NOAA ETOPO1 1 deg x 1 deg global elevation/bathymetry grid
 │   ├── prem_paths_split_16.npz      # 425-layer PREM CMB-split 16-pt Gauss-Legendre chords
 │   ├── pbase_refined.npz            # 512-pt Gauss-Legendre 1D PREM baseline probabilities
 │   ├── daemonflux_flux_generic.npz  # Generic daemonflux atmospheric neutrino tables
@@ -95,6 +96,7 @@ python src/plot_figS1_3d_volume.py
 - **SEMUCB-WM1**: S. W. French & B. A. Romanowicz, *Geophys. J. Int.* **199**, 1303 (2014); *Nature* **525**, 95 (2015)
 - **S40RTS**: J. Ritsema et al., *Geophys. J. Int.* **184**, 1223 (2011)
 - **daemonflux / HKKM2015**: J. P. Yanez & A. Fedynitch, *Phys. Rev. D* **107**, 123037 (2023); M. Honda et al., *Phys. Rev. D* **92**, 023004 (2015)
+- **ETOPO1**: C. Amante & B. W. Eakins, *NOAA Technical Memorandum NESDIS NGDC-24* (2009), DOI `10.7289/V5C8276M`
 
 ## License
 
