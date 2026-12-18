@@ -205,14 +205,25 @@ def make_fig3():
     fig, axes = plt.subplots(1, 2, figsize=(7.15, 3.15), subplot_kw={"projection": "mollweide"})
     fig.subplots_adjust(left=.04, right=.97, top=.90, bottom=.36, wspace=.08)
     titles = ["(a) Joint LLSVP test (SEMUCB-WM1)", "(b) Combined 13-plume template"]
+    # Center Mollweide on the Indo-Pacific (120°E) so both Indian Ocean (-68°) and Pacific (+69°) peaks sit symmetrically in the interior.
+    lon0_deg = 120
+    shift_lon = lambda lo: ((lo - lon0_deg + 180.0) % 360.0) - 180.0
+    roll_grid = lambda g: np.c_[np.roll(g, -lon0_deg, axis=1), np.roll(g, -lon0_deg, axis=1)[:, 0]]
     lon_wrap = np.r_[lon, 180.]
     lon_rad = np.deg2rad(lon_wrap)
     lat_rad = np.deg2rad(lat)
-    continents_rad = [np.deg2rad(seg) for seg in CONTINENTS]
+    continents_rad = []
+    for seg in CONTINENTS:
+        xs = shift_lon(seg[:, 0])
+        ys = seg[:, 1]
+        cuts = np.flatnonzero(np.abs(np.diff(xs)) > 180.0) + 1
+        for sx, sy in zip(np.split(xs, cuts), np.split(ys, cuts)):
+            if len(sx) > 1:
+                continents_rad.append(np.deg2rad(np.column_stack([sx, sy])))
 
     for idx_ax, (ax, field, title, cmap) in enumerate(zip(axes, [ll, pl], titles, ["inferno", "magma"])):
-        log = np.log10(field)
-        im = ax.pcolormesh(lon_rad, lat_rad, np.c_[log, log[:, 0]], shading="nearest",
+        log = np.log10(roll_grid(field))
+        im = ax.pcolormesh(lon_rad, lat_rad, log, shading="nearest",
                            cmap=cmap, rasterized=True)
         ax.add_collection(LineCollection(continents_rad, colors="white", linewidths=0.30,
                                          alpha=0.75, joinstyle="round", zorder=3))
@@ -244,7 +255,7 @@ def make_fig3():
     handles = []
     for name, key, color in [("Indian Ocean", "llsvp", "#ffd166"), ("Pacific", "pacific", "#63caff")]:
         loc = rm[f"best_{key}_coords"]
-        star, = a.plot(np.deg2rad(loc[1]), np.deg2rad(loc[0]), marker="*", ls="none", ms=7.2,
+        star, = a.plot(np.deg2rad(shift_lon(loc[1])), np.deg2rad(loc[0]), marker="*", ls="none", ms=7.4,
                        mfc=color, mec="black", mew=.55, label=f"{name} ({coords(loc)})", zorder=9)
         handles.append(star)
     # Threshold the raw samples first. Close the periodic seam before tracing boundaries.
@@ -256,7 +267,7 @@ def make_fig3():
         if not field.min() < level < field.max():
             raise ValueError(f"{label} contour level outside grid range")
         for col, width in [("#24212b", 1.5), (color, .82)]:
-            a.contour(lon_rad, lat_rad, np.c_[field, field[:, 0]], levels=[level], colors=col,
+            a.contour(lon_rad, lat_rad, roll_grid(field), levels=[level], colors=col,
                       linewidths=width, linestyles=style, zorder=5)
         handles.append(Line2D([], [], color="#545454" if color == "white" else color,
                               lw=1.3, ls=style, label=label))
@@ -266,7 +277,7 @@ def make_fig3():
     markers = []
     for idx, (name, y, x) in enumerate(em3d.PRIMARY_HOTSPOTS):
         main = idx < 3
-        xr, yr = np.deg2rad(x), np.deg2rad(y)
+        xr, yr = np.deg2rad(shift_lon(x)), np.deg2rad(y)
         h, = b.plot(xr, yr, marker="^", ls="none", ms=4.8 if main else 3.4,
                     mfc="#4cc9f0" if main else "#acecf8", mec="black", mew=.48, zorder=7,
                     label="Profiled individually (3)" if main else "Other hotspots (10)")
