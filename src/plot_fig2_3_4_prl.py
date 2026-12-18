@@ -470,20 +470,34 @@ def make_figS2():
     F_som = np.array(rm["special_sites"]["Deep_IO_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
     F_pac = np.array(rm["special_sites"]["Pacific_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
     c1, c2 = 9.0, rm["thresholds_3sigma"]["2"]
-    xs = np.linspace(0.0, 1.0, 501)
-    m_j, m_t, m_ja = [], [], []
-    for x in xs:
+    def _eval_dual(x):
         Fx = x * F_som + (1.0 - x) * F_pac
         invF = np.linalg.inv(Fx)
         S = Fx[:2, :2] - Fx[:2, 2:] @ np.linalg.solve(Fx[2:, 2:], Fx[2:, :2])
-        m_j.append(c2 / (30e3 * float(np.ones(2) @ S @ np.ones(2))))
-        m_t.append(c1 / (30e3 * (1.0 / invF[0, 0])))
-        m_ja.append(c1 / (30e3 * (1.0 / invF[1, 1])))
-    m_j, m_t, m_ja = np.array(m_j), np.array(m_t), np.array(m_ja)
+        return (
+            c2 / (30e3 * float(np.ones(2) @ S @ np.ones(2))),
+            c1 / (30e3 * (1.0 / invF[0, 0])),
+            c1 / (30e3 * (1.0 / invF[1, 1])),
+        )
+
+    # Bisect exact intersection M_Tuzo(x) == M_Jason(x) so the sharp V-cusp is exact
+    lo, hi = 0.2, 0.7
+    for _ in range(40):
+        mid = 0.5 * (lo + hi)
+        _, mt_m, mj_m = _eval_dual(mid)
+        if mt_m > mj_m:
+            lo = mid
+        else:
+            hi = mid
+    x_cusp = 0.5 * (lo + hi)
+    xs = np.sort(np.unique(np.concatenate([np.linspace(0.0, 1.0, 501), [x_cusp]])))
+    vals = np.array([_eval_dual(x) for x in xs])
+    m_j, m_t, m_ja = vals[:, 0], vals[:, 1], vals[:, 2]
     m_both = np.maximum(m_t, m_ja)
     i_opt = int(np.argmin(m_both))
     x_opt = xs[i_opt] * 100.0
     m_opt = m_both[i_opt]
+    i_50 = int(np.argmin(np.abs(xs - 0.5)))
     m_lb = rc["suite6_audits"]["single_site_dual_province_lower_bound"]["M30_Gt"]
 
     xp = xs * 100.0
@@ -502,9 +516,9 @@ def make_figS2():
                  xy=(x_opt, m_opt), xytext=(22.0, 5.1),
                  fontsize=5.5, fontweight="bold", color="#111827", ha="center", va="center",
                  arrowprops=dict(arrowstyle="-|>,head_length=0.32,head_width=0.16", color="#111827", lw=0.7), zorder=8)
-    ax2.scatter([50.0], [m_both[250]], marker="D", s=24, facecolors="white", edgecolors="#111827", linewidths=0.9, zorder=7)
-    ax2.annotate(f"50/50 ({m_both[250]:.2f} Gt)",
-                 xy=(50.0, m_both[250]), xytext=(76.0, 9.6),
+    ax2.scatter([50.0], [m_both[i_50]], marker="D", s=24, facecolors="white", edgecolors="#111827", linewidths=0.9, zorder=7)
+    ax2.annotate(f"50/50 ({m_both[i_50]:.2f} Gt)",
+                 xy=(50.0, m_both[i_50]), xytext=(76.0, 9.6),
                  fontsize=5.3, color="#111827", ha="center", va="center",
                  arrowprops=dict(arrowstyle="-|>,head_length=0.30,head_width=0.15", color="0.35", lw=0.65), zorder=8)
 
