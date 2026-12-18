@@ -60,16 +60,12 @@ def make_fig1():
     lon = z["semucb_lon"].astype(np.float64)
     tmpl = z["semucb_templates"]  # [6, nz, nlat, nlon]
 
-    dep40, lat40, lon40, v40 = _load_continuous_dvs("S40RTS_dvs.nc")
+    dep40 = z["s40rts_depth"].astype(np.float64)
+    lat40 = z["s40rts_lat"].astype(np.float64)
+    lon40 = z["s40rts_lon"].astype(np.float64)
+    tmpl40 = z["s40rts_templates"]
     iz40 = int(np.argmin(np.abs(dep40 - 2800.0)))
-    v40_sl = v40[iz40].copy()
-    v40_pad = np.concatenate([v40_sl[:, -10:-1], v40_sl, v40_sl[:, 1:10]], axis=1)
-    v40_smooth = gaussian_filter(v40_pad, sigma=1.2)[:, 9:-9]
-    v40_smooth[np.abs(lat40) > 62.0, :] = 0.0
-    lbl, nlbl = nd_label(v40_smooth < -0.5)
-    for k_id in range(1, nlbl + 1):
-        if np.sum(lbl == k_id) < 120:
-            v40_smooth[lbl == k_id] = 0.0
+    s40_mask = ((tmpl40[0, iz40] + tmpl40[1, iz40]) > 0.0).astype(float)
 
     iz = int(np.argmin(np.abs(dep - 2800.0)))
     drho_cmb = (tmpl[0, iz] + tmpl[1, iz]) * 100.0
@@ -109,7 +105,7 @@ def make_fig1():
 
     # --- Panel (a): CMB Map ---
     im1 = ax1.pcolormesh(lon, lat, drho_cmb, cmap="YlOrRd", vmin=0.0, vmax=2.0, shading="auto", rasterized=True)
-    ax1.contour(lon40, lat40, v40_smooth, levels=[-0.5], colors="#1d3557", linewidths=0.80, linestyles="--", zorder=4)
+    ax1.contour(lon40, lat40, s40_mask, levels=[0.5], colors="#1d3557", linewidths=0.80, linestyles="--", zorder=4)
     mpf.draw_continents(ax1, color="#38424c", alpha=0.70, lw=0.31)
 
     tr_pts = np.cos(theta_gc)[:, None] * e1 + np.sin(theta_gc)[:, None] * e2
@@ -118,6 +114,11 @@ def make_fig1():
     jumps = np.where(np.abs(np.diff(lo_tr)) > 180.0)[0] + 1
     for seg_lo, seg_la in zip(np.split(lo_tr, jumps), np.split(la_tr, jumps)):
         ax1.plot(seg_lo, seg_la, color="#2a9d8f", lw=0.90, ls=":", alpha=0.95, zorder=5)
+    halo_gc_a = [pe.withStroke(linewidth=1.5, foreground="white", alpha=0.88)]
+    ax1.text(16.0, -10.5, "A", fontsize=6.4, fontweight="bold", color="#0f766e",
+             ha="center", va="bottom", path_effects=halo_gc_a, zorder=9)
+    ax1.text(-164.0, 19.5, "A'", fontsize=6.4, fontweight="bold", color="#0f766e",
+             ha="center", va="bottom", path_effects=halo_gc_a, zorder=9)
 
     for idx, (nm, la0, lo0) in enumerate(em3d.PRIMARY_HOTSPOTS):
         if idx < 3:
@@ -169,7 +170,7 @@ def make_fig1():
     ax2.fill(3480.0 * np.cos(tt), 3480.0 * np.sin(tt), color="#f2e8cf", zorder=1)
     ax2.fill(1221.5 * np.cos(tt), 1221.5 * np.sin(tt), color="#e9c46a", zorder=2)
 
-    norm_gc = TwoSlopeNorm(vmin=-0.8, vcenter=0.0, vmax=2.0)
+    norm_gc = TwoSlopeNorm(vmin=-0.55, vcenter=0.0, vmax=2.0)
     im2 = ax2.pcolormesh(XX, YY, drho_gc, cmap="RdBu_r", norm=norm_gc, shading="gouraud", rasterized=True, zorder=0)
 
     ax2.plot(3480.0 * np.cos(tt), 3480.0 * np.sin(tt), color="0.25", lw=0.75, zorder=4)
@@ -217,6 +218,16 @@ def make_fig1():
     ang_a = np.deg2rad(132)
     ax2.text((R_ATM + 380) * np.cos(ang_a), (R_ATM + 380) * np.sin(ang_a), "atm.",
              fontsize=5.2, color="#2563eb", ha="right", va="bottom", style="italic", zorder=8)
+    # Mark A (Tuzo side, theta=0), A' (antipode, theta=pi), and Hawaii on the great-circle rim
+    ax2.text(R_ATM + 420.0, 0.0, "A", fontsize=6.4, fontweight="bold", color="#0f766e",
+             ha="left", va="center", zorder=9)
+    ax2.text(-(R_ATM + 420.0), 0.0, "A'", fontsize=6.4, fontweight="bold", color="#0f766e",
+             ha="right", va="center", zorder=9)
+    ang_haw = float(np.arctan2(np.dot(u2, e2), np.dot(u2, e1)))
+    ax2.plot([R_E * np.cos(ang_haw)], [R_E * np.sin(ang_haw)], marker="^", ms=4.2,
+             mfc="#0077b6", mec="white", mew=0.45, zorder=9)
+    ax2.text((R_ATM + 420.0) * np.cos(ang_haw) - 180.0, (R_ATM + 420.0) * np.sin(ang_haw) + 220.0,
+             "Hawaii", fontsize=5.6, fontweight="bold", color="#023e8a", ha="right", va="bottom", zorder=9)
 
     ax2.set_aspect("equal")
     ax2.set_xlim(-7400.0, 7900.0)

@@ -127,7 +127,7 @@ for n in (6,) if cid else (6, 3, 12):
             ref = (
                 report["archetypes"]["HighRes_CID_at_OptSite"]["dchi2_Mt_yr"]["llsvp_group"]
                 if cid
-                else report["bathymetry_constraint"]["deployable_semucb_dchi2"]
+                else report["bathymetry_constraint"]["screened_semucb_dchi2"]
             )
             result["reference"] = ref
             np.testing.assert_allclose(row["uniform"]["9,52"]["0.5"]["profiled"], ref, rtol=1e-6, atol=0)
