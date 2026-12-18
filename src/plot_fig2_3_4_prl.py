@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate publication-grade direct-PDF PRL figures (Figs. 2, 3, 4, and S2) from
+"""Generate publication-grade direct-PDF PRL figures (Figs. 2, 3, 4, S2, and S3) from
 the mainstream SEMUCB-WM1 (+ S40RTS cross-check) 3D Earth tomography outputs.
 """
 from __future__ import annotations
@@ -416,21 +416,25 @@ def make_fig4():
 
 def make_figS2():
     rm = roadmap()
+    arch = rm["archetypes"]
     rc = json.loads((OUT / "referee_checks.json").read_text())
     s2 = rc["suite2_ordering_and_cid"]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 3.15), gridspec_kw={"width_ratios": [1.02, 1.12]})
 
     # --- Panel (a): Decluttered 30-yr 3sigma Target Mass comparing NO vs IO & Matched CID ---
+    def _fmt(v):
+        return f"{v:.1f}" if v >= 10.0 else f"{v:.2f}"
+
     rows_a = [
-        ("ORCA-class (Med.)", 31.6, None),
-        ("Dense ice (S. Pole)", 10.9, None),
-        ("Dense water (S. Pacific)", 7.86, None),
+        ("ORCA-class (Med.)", arch["ORCA_class_at_ORCA"]["Mton_yr_3sigma"]["llsvp_q2"] / 30e3, None),
+        ("Dense ice (S. Pole)", arch["NextGen_Ice_at_SouthPole"]["Mton_yr_3sigma"]["llsvp_q2"] / 30e3, None),
+        ("Dense water (S. Pacific)", arch["NextGen_Water_at_SWPac"]["Mton_yr_3sigma"]["llsvp_q2"] / 30e3, None),
         ("Dense water (Somali)", s2["PDG2016_NO"]["DW_noCID"], s2["PDG2016_IO"]["DW_noCID"]),
         ("Dense water + μ-CID", s2["PDG2016_NO"]["DW_muCID"], s2["PDG2016_IO"]["DW_muCID"]),
         ("Dense water + full CID", s2["PDG2016_NO"]["DW_fullCID"], s2["PDG2016_IO"]["DW_fullCID"]),
         ("High-res. + full CID", s2["PDG2016_NO"]["HR_fullCID"], s2["PDG2016_IO"]["HR_fullCID"]),
-        ("Perfect in bins, CID", 1.16, None),
+        ("Perfect in bins, CID", arch["Ideal_0res_CID_at_OptSite"]["Mton_yr_3sigma"]["llsvp_q2"] / 30e3, None),
     ]
     y = np.arange(len(rows_a))
     ax1.axvline(1.0, color="0.55", lw=0.7, ls=":", zorder=1)
@@ -442,10 +446,10 @@ def make_figS2():
         if m_io is not None:
             ax1.hlines(yi, m_no, m_io, color="#6c757d", lw=1.7, alpha=0.65, zorder=2)
             ax1.scatter([m_io], [yi], marker="D", s=26, facecolors="#e63946", edgecolors="white", linewidths=0.5, zorder=6)
-            ax1.text(m_io * 1.15, yi, f"{m_no:.2f}→{m_io:.1f}", va="center", ha="left",
+            ax1.text(m_io * 1.15, yi, f"{_fmt(m_no)}→{_fmt(m_io)}", va="center", ha="left",
                      fontsize=5.5, color="#1d3557", fontweight="bold")
         else:
-            ax1.text(m_no * 1.15, yi, f"{m_no:.2f}", va="center", ha="left",
+            ax1.text(m_no * 1.15, yi, _fmt(m_no), va="center", ha="left",
                      fontsize=5.5, color="#1d3557", fontweight="bold")
         ax1.scatter([m_no], [yi], marker="o", s=30, facecolors="white" if is_floor else "#1d3557",
                     edgecolors="#1d3557", linewidths=1.1 if is_floor else 0.6, zorder=5)
@@ -458,15 +462,15 @@ def make_figS2():
     ax1.set_yticklabels([r[0] for r in rows_a], fontsize=6.0)
     ax1.invert_yaxis()
     ax1.set_xscale("log")
-    ax1.set_xlim(0.75, 115.0)
+    ax1.set_xlim(0.75, 118.0)
     ax1.set_xticks([1, 2, 5, 10, 20, 50])
     ax1.set_xticklabels(["1", "2", "5", "10", "20", "50"])
     ax1.set_xlabel(r"30-yr $3\sigma$ target mass $M$ [Gt] (joint LLSVP)")
-    ax1.set_title("(a) 30-yr 3σ mass: NO vs IO & matched CID", loc="left", fontweight="bold", fontsize=8.0)
+    ax1.set_title("(a) 30-yr 3σ mass: NO vs IO & CID", loc="left", fontweight="bold", fontsize=7.8)
     ax1.grid(axis="x", alpha=0.25, which="major")
     ax1.legend(handles=leg_a, loc="lower right", frameon=True, framealpha=0.94, edgecolor="0.82", fontsize=5.5)
 
-    # --- Panel (b): Dual-site mass allocation curve (Indian Ocean + South Pacific) ---
+    # --- Panel (b): Dual-site mass allocation curve (Indian Ocean + South Pacific, 5-param baseline) ---
     F_som = np.array(rm["special_sites"]["Deep_IO_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
     F_pac = np.array(rm["special_sites"]["Pacific_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
     c1, c2 = 9.0, rm["thresholds_3sigma"]["2"]
@@ -503,18 +507,20 @@ def make_figS2():
     xp = xs * 100.0
     ax2.axhspan(m_lb, 260.0, color="#fdecec", alpha=0.35, zorder=0)
     ax2.axhline(m_lb, color="#b5172a", lw=1.05, ls="--", zorder=2)
-    ax2.text(98.0, m_lb * 1.12, f"Any single screened site ≥ {m_lb:.2f} Gt (fixed nuis.)",
-             fontsize=5.2, color="#b5172a", ha="right", va="bottom", fontweight="bold")
+    ax2.text(44.0, m_lb * 1.18, f"Single-site LB ≥ {m_lb:.2f} Gt\n(5-param fixed nuis.)",
+             fontsize=5.1, color="#b5172a", ha="center", va="bottom", fontweight="bold",
+             bbox=dict(boxstyle="round,pad=0.14", fc="#fff5f5", ec="none", alpha=0.88), zorder=6)
 
-    ax2.semilogy(xp, m_t, color="#c8553d", lw=1.25, ls="-.", label=r"Tuzo alone ($q=1$, prof.)", zorder=3)
-    ax2.semilogy(xp, m_ja, color="#0b7285", lw=1.25, ls=":", label=r"Jason alone ($q=1$, prof.)", zorder=3)
+    ax2.semilogy(xp, m_t, color="#c8553d", lw=1.25, ls="-.", label=r"Tuzo alone ($q=1$, 5-param)", zorder=3)
+    ax2.semilogy(xp, m_ja, color="#0b7285", lw=1.25, ls=":", label=r"Jason alone ($q=1$, 5-param)", zorder=3)
     ax2.semilogy(xp, m_both, color="#111827", lw=1.85, ls="-", label=r"Both individually ($\max[\mathrm{T,J}]$)", zorder=4)
-    ax2.semilogy(xp, m_j, color="#1d3557", lw=1.35, ls="--", label=r"Joint null ($q=2$, prof.)", zorder=4)
+    ax2.semilogy(xp, m_j, color="#1d3557", lw=1.35, ls="--", label=r"Joint null ($q=2$, 5-param)", zorder=4)
 
     ax2.scatter([x_opt], [m_opt], marker="*", s=74, facecolors="#ffd166", edgecolors="black", linewidths=0.6, zorder=7)
     ax2.annotate(f"Opt. {x_opt:.0f}/{100-x_opt:.0f}\n({m_opt:.2f} Gt)",
-                 xy=(x_opt, m_opt), xytext=(22.0, 5.1),
-                 fontsize=5.5, fontweight="bold", color="#111827", ha="center", va="center",
+                 xy=(x_opt, m_opt), xytext=(39.0, 4.75),
+                 fontsize=5.4, fontweight="bold", color="#111827", ha="center", va="center",
+                 bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.85),
                  arrowprops=dict(arrowstyle="-|>,head_length=0.32,head_width=0.16", color="#111827", lw=0.7), zorder=8)
     ax2.scatter([50.0], [m_both[i_50]], marker="D", s=24, facecolors="white", edgecolors="#111827", linewidths=0.9, zorder=7)
     ax2.annotate(f"50/50 ({m_both[i_50]:.2f} Gt)",
@@ -526,16 +532,92 @@ def make_figS2():
     ax2.set_ylim(3.8, 260.0)
     ax2.set_xlabel("Indian Ocean mass share $x$ [%] (Pacific: $100\\%-x$)")
     ax2.set_ylabel(r"Total 30-yr $3\sigma$ mass $M$ [Gt] (Dense water, NO)")
-    ax2.set_title("(b) Dual-site allocation (Somali + S. Pacific)", loc="left", fontweight="bold", fontsize=8.0)
+    ax2.set_title("(b) Dual-site allocation (5-param baseline)", loc="left", fontweight="bold", fontsize=7.8)
     ax2.grid(alpha=0.25, which="major")
     ax2.legend(loc="upper center", frameon=True, framealpha=0.94, edgecolor="0.82",
-               fontsize=5.2, ncol=2, columnspacing=0.6, handlelength=1.4, borderpad=0.25)
+               fontsize=5.1, ncol=2, columnspacing=0.6, handlelength=1.4, borderpad=0.25)
 
-    plt.tight_layout(w_pad=1.0)
+    plt.tight_layout(w_pad=1.5)
     save(fig, "figS2_ordering_dualsite")
 
 
+def make_figS3():
+    rc = json.loads((OUT / "referee_checks.json").read_text())
+    rob = rc["suite6_audits"]["dual_site_robustness"]
+    m_lb = rc["suite6_audits"]["single_site_dual_province_lower_bound"]["M30_Gt"]
+
+    fig, ax = plt.subplots(figsize=(5.35, 3.15))
+
+    specs = [
+        ("5param_baseline", "#111827", "-", 1.85, "o",
+         "5-param baseline"),
+        ("plus_shared_basal_shell", "#1d3557", "--", 2.0, "s",
+         "+ shared 667 km basal shell"),
+        ("plus_shared_shell_and_per_site_7syst", "#c8553d", "-.", 1.4, "^",
+         "+ shared shell & per-site 7 syst."),
+        ("az_mean_subtracted", "#0b7285", ":", 1.75, "D",
+         "Azimuth-mean subtracted (within-ring)"),
+    ]
+
+    ax.axhline(m_lb, color="#b5172a", lw=1.0, ls="--", alpha=0.85, zorder=2)
+    ax.text(89.2, m_lb * 0.94, f"5-param fixed-nuis. LB ({m_lb:.2f} Gt)",
+            fontsize=5.5, color="#b5172a", ha="right", va="top", fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88), zorder=5)
+
+    for key, color, ls, lw, marker, label in specs:
+        d = rob[key]
+        x = np.asarray(d["curve_x_pct"], dtype=float)
+        y = np.asarray(d["curve_M_both_Gt"], dtype=float)
+        x_opt = d["x_somali_opt"] * 100.0
+        m_opt = d["M30_both_opt_Gt"]
+        full_label = f"{label}: {m_opt:.2f} Gt ({x_opt:.0f}/{100-x_opt:.0f})"
+        ax.semilogy(x, y, color=color, ls=ls, lw=lw, label=full_label, zorder=4)
+        ax.scatter([x_opt], [m_opt], marker=marker, s=30,
+                   facecolors="white" if key == "plus_shared_shell_and_per_site_7syst" else color,
+                   edgecolors=color, linewidths=1.0, zorder=6)
+
+    # Clean non-overlapping callouts for baseline, shared-shell, and azimuth-mean-subtracted optima
+    d0 = rob["5param_baseline"]
+    ax.annotate(f"{d0['M30_both_opt_Gt']:.2f} Gt",
+                xy=(d0["x_somali_opt"] * 100.0, d0["M30_both_opt_Gt"]),
+                xytext=(23.0, 9.6), fontsize=6.0, fontweight="bold", color="#111827",
+                ha="center", va="center",
+                arrowprops=dict(arrowstyle="-|>,head_length=0.3,head_width=0.16", color="#111827", lw=0.7),
+                zorder=8)
+    d2 = rob["plus_shared_shell_and_per_site_7syst"]
+    ax.annotate("13.43 / 13.54 Gt",
+                xy=(d2["x_somali_opt"] * 100.0, d2["M30_both_opt_Gt"]),
+                xytext=(73.0, 10.6), fontsize=5.8, fontweight="bold", color="#1d3557",
+                ha="center", va="center",
+                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88),
+                arrowprops=dict(arrowstyle="-|>,head_length=0.3,head_width=0.16", color="#1d3557", lw=0.7),
+                zorder=8)
+    d3 = rob["az_mean_subtracted"]
+    ax.annotate(f"{d3['M30_both_opt_Gt']:.2f} Gt",
+                xy=(d3["x_somali_opt"] * 100.0, d3["M30_both_opt_Gt"]),
+                xytext=(40.2, 23.8), fontsize=5.8, fontweight="bold", color="#0b7285",
+                ha="center", va="bottom",
+                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88),
+                arrowprops=dict(arrowstyle="-|>,head_length=0.3,head_width=0.16", color="#0b7285", lw=0.7),
+                zorder=8)
+
+    ax.set_xlim(10, 90)
+    ax.set_ylim(8.0, 62.0)
+    ax.set_yticks([10, 15, 20, 30, 40, 50])
+    ax.set_yticklabels(["10", "15", "20", "30", "40", "50"])
+    ax.set_xlabel("Somali Basin mass share $x$ [%] (South Pacific: $100\\%-x$)")
+    ax.set_ylabel(r"Total 30-yr nominal $3\sigma$ mass $\max(M_{\rm Tuzo}, M_{\rm Jason})$ [Gt]")
+    ax.set_title("Dual-site allocation under radial-shell and systematic nuisances (Dense water, NO)",
+                 loc="left", fontweight="bold", fontsize=7.8)
+    ax.grid(alpha=0.25, which="major")
+    ax.legend(loc="upper center", frameon=True, framealpha=0.95, edgecolor="0.82",
+              fontsize=5.6, borderpad=0.3, labelspacing=0.25)
+
+    plt.tight_layout()
+    save(fig, "figS3_dualsite_robustness")
+
+
 if __name__ == "__main__":
-    plots = {"2": make_fig2, "3": make_fig3, "4": make_fig4, "S2": make_figS2}
+    plots = {"2": make_fig2, "3": make_fig3, "4": make_fig4, "S2": make_figS2, "S3": make_figS3}
     for number in sys.argv[1:] or plots:
         plots[number]()
