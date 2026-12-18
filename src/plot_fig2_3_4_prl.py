@@ -217,9 +217,9 @@ def make_fig3():
         handles.append(star)
     # Threshold the raw samples first. Close the periodic seam before tracing boundaries.
     mask = ll >= .9 * ll.max()
-    fields = [(mask, .5, "#00d870", "-", "≥90% of peak (5D)"),
-              (z["grid_llsvp_2d"], 4e-5, "white", ":", "SEMUCB (2D)"),
-              (z["s40_llsvp"], 4e-5, "#00deff", "--", "S40RTS (2D)")]
+    fields = [(mask, .5, "#00d870", "-", "≥90% of peak (5-param.)"),
+              (z["grid_llsvp_2d"], 4e-5, "white", ":", "SEMUCB (2-param.)"),
+              (z["s40_llsvp"], 4e-5, "#00deff", "--", "S40RTS (2-param.)")]
     for field, level, color, style, label in fields:
         if not field.min() < level < field.max():
             raise ValueError(f"{label} contour level outside grid range")
