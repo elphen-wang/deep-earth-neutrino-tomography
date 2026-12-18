@@ -1,8 +1,11 @@
+.venv/
 __pycache__/
 *.py[cod]
 *.so
 *.o
 .DS_Store
-data/earth_models/*.nc
+results/scan180/
 results/earth_model_3d_templates.npz
-figures/
+results/scan_1b/
+figures/*
+!figures/*.pdf

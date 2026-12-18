@@ -1,0 +1,5 @@
+# Preserve the archived input bytes for SHA-256 verification.
+data/** -text
+results/** -text
+figures/*.pdf -text
+data/README.md text eol=lf

@@ -7,9 +7,6 @@ surface-straddling detector block).
 """
 from __future__ import annotations
 
-import os
-from pathlib import Path
-import sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -20,13 +17,10 @@ from matplotlib.colors import TwoSlopeNorm
 from scipy.io import netcdf_file
 from scipy.ndimage import gaussian_filter, label as nd_label
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src"))
 import plot_fig2_3_4_prl as mpf
 import earth_model_3d as em3d
 
-FIG_DIR = REPO_ROOT / "figures"
-FIG_DIR.mkdir(parents=True, exist_ok=True)
+FIG_DIR = mpf.FIG_DIR
 OUT_PDF = str(FIG_DIR / "fig1_earth_model_3d.pdf")
 OUT_PNG = str(FIG_DIR / "fig1_earth_model_3d.png")
 
@@ -47,7 +41,7 @@ plt.rcParams.update({
 
 
 def _load_continuous_dvs(fname: str):
-    p = str(REPO_ROOT / "data" / "earth_models" / fname)
+    p = str(mpf.DATA / "earth_models" / fname)
     with netcdf_file(p, "r", mmap=False) as f:
         depth = f.variables["depth"][:].astype(np.float64)
         lat = f.variables["latitude"][:].astype(np.float64)
@@ -60,7 +54,7 @@ def _load_continuous_dvs(fname: str):
 
 
 def make_fig1():
-    z = np.load(str(REPO_ROOT / "results" / "earth_model_3d_templates.npz"), allow_pickle=True)
+    z = np.load(str(mpf.OUT / "earth_model_3d_templates.npz"), allow_pickle=True)
     dep = z["semucb_depth"].astype(np.float64)
     lat = z["semucb_lat"].astype(np.float64)
     lon = z["semucb_lon"].astype(np.float64)
@@ -116,7 +110,7 @@ def make_fig1():
     # --- Panel (a): CMB Map ---
     im1 = ax1.pcolormesh(lon, lat, drho_cmb, cmap="YlOrRd", vmin=0.0, vmax=2.0, shading="auto", rasterized=True)
     ax1.contour(lon40, lat40, v40_smooth, levels=[-0.5], colors="#1d3557", linewidths=0.80, linestyles="--", zorder=4)
-    mpf.draw_continents(ax1, color="0.38", alpha=0.62, lw=0.55)
+    mpf.draw_continents(ax1, color="#38424c", alpha=0.70, lw=0.31)
 
     tr_pts = np.cos(theta_gc)[:, None] * e1 + np.sin(theta_gc)[:, None] * e2
     la_tr = np.rad2deg(np.arcsin(np.clip(tr_pts[:, 2], -1, 1)))
@@ -147,7 +141,7 @@ def make_fig1():
 
     h1, = ax1.plot([], [], color="#1d3557", lw=0.85, ls="--", label="S40RTS ($-0.5\\%$)")
     h2, = ax1.plot([], [], color="#2a9d8f", lw=0.95, ls=":", label="Section in (b)")
-    h3, = ax1.plot([], [], marker="^", ls="none", ms=4.0, mfc="#0077b6", mec="white", label="Deep plumes (13)")
+    h3, = ax1.plot([], [], marker="^", ls="none", ms=4.0, mfc="#0077b6", mec="white", label="Selected hotspots (13)")
 
     ax1.set_xlim(-180, 180)
     ax1.set_ylim(-75, 75)
@@ -190,14 +184,14 @@ def make_fig1():
     ax2.text(-4850.0, 250.0, "Jason", ha="center", va="center", fontsize=6.4, fontweight="bold",
              color="#7f0000", path_effects=halo_gc, zorder=7)
 
-    # Radially-aligned square detector centered ON the Earth surface (half outside, half inside!)
+    # Detector symbol and atmospheric shell enlarged for legibility.
     ang_det = 0.96
     r_hat = np.array([np.cos(ang_det), np.sin(ang_det)])
     t_hat = np.array([-np.sin(ang_det), np.cos(ang_det)])
     side = 540.0
-    c_det = R_E * r_hat
-    p_out = (R_E + 0.5 * side) * r_hat
-    p_in = (R_E - 0.5 * side) * r_hat
+    c_det = 6368.0 * r_hat
+    p_out = c_det + 0.5 * side * r_hat
+    p_in = c_det - 0.5 * side * r_hat
     corners = np.array([
         p_out - 0.5 * side * t_hat,
         p_out + 0.5 * side * t_hat,
@@ -231,7 +225,7 @@ def make_fig1():
     ax2.set_yticks([])
     for sp in ax2.spines.values():
         sp.set_visible(False)
-    ax2.set_title(r"(b) Great-circle section", loc="left", fontweight="bold", fontsize=8.2, pad=6)
+    ax2.set_title(r"(b) Great-circle section (schematic)", loc="left", fontweight="bold", fontsize=8.2, pad=6)
 
     cb2 = fig.colorbar(im2, cax=cax2, orientation="horizontal", ticks=[-0.5, 0.0, 0.5, 1.0, 1.5, 2.0])
     cb2.ax.tick_params(labelsize=6.4, pad=1.5)

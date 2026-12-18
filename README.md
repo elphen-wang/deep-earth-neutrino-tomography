@@ -1,103 +1,66 @@
-# Deep-Earth Neutrino Tomography of LLSVPs and Mantle Plumes
+# Deep-Earth neutrino tomography of LLSVPs and mantle plumes
 
-Analysis pipeline, exact three-flavor propagation routines, and figure generation scripts accompanying:
+Analysis and figure scripts for J. Wang, *Prospects and Detector Requirements for Neutrino Tomography of Deep Earth LLSVPs and Mantle Plumes* (2026).
 
-> J. Wang, *Prospects and Detector Requirements for Neutrino Tomography of Deep Earth LLSVPs and Mantle Plumes* (2026).
+The calculation asks how much exposure an atmospheric neutrino detector would need to distinguish selected three-dimensional electron-density templates from a radial Earth model. It assumes a fixed electron fraction within each PREM layer. All quoted sensitivities are statistics-only Asimov projections under the specified detector assumptions.
 
-## Overview
+## Quick start
 
-This repository provides a self-contained implementation of the calculations reported in the Letter and Supplementary Material:
+The five publication PDFs are in [figures/](figures/) and the analysis products in [results/](results/). On a fresh checkout `shasum -a 256 -c SHA256SUMS` verifies the archived inputs and outputs together. Regenerated files can differ at the byte level because of floating-point roundoff or PDF timestamps.
 
-1. **3D Seismic Tomography Density Templates (`src/earth_model_3d.py`)**:
-   Constructs basal large low-shear-velocity province (LLSVP) templates (Tuzo and Jason) and 13 deep-rooted mantle plume templates on the 425-layer PREM background directly from `SEMUCB-WM1` (French & Romanowicz 2014, 2015) and `S40RTS` (Ritsema et al. 2011), normalized to the $+0.5\%$ tidal-tomography benchmark (Lau et al. 2017) and thermal mineral-physics scaling $R_{\rho/s} = +0.25$ (Karato & Karki 2001; Simmons et al. 2010).
-2. **Exact Nonperturbative Three-Flavor Propagation (`src/exact_propagator_gpu.py`, `src/exact_propagator_cpu.cpp`)**:
-   Evaluates double-precision three-flavor neutrino oscillations along 425-layer PREM chords extracted from `OscProb::PremModel` (including its 15 km atmospheric production shell and 3 km detector depth) using exact Cardano eigenvalues, singularity-free Newton divided-difference matrix exponentials, and PREM prefix/suffix unitary factorization. Both GPU (CUDA/CuPy) and multi-core CPU (OpenMP C++) backends reproduce `OscProb::PMNS_Fast` (v2.3.0) to $<10^{-9}$ and agree with each other to machine precision ($<10^{-15}$).
-3. **Eight-Facility Likelihood Analysis (`src/run_8facilities.py`)**:
-   Computes profiled Poisson likelihood-ratio $\chi^2$ sensitivities with damped Newton-Raphson profiling at CMB-split $16\times 16$ Gauss-Legendre/azimuthal quadrature for KM3NeT-ORCA, IceCube Upgrade, IceCube DeepCore, ESS$\nu$SB, INO-ICAL, Hyper-Kamiokande, DUNE, and Super-Kamiokande.
-4. **Full-Globe Siting Scan and Detector Roadmap (`src/run_global_scan.py`)**:
-   Scans all $65{,}160$ surface sites ($1^\circ\times 1^\circ$, $\theta\in[-90^\circ,+90^\circ]$, $\phi\in[-180^\circ,+180^\circ)$) concurrently across CUDA GPU and OpenMP CPU workers, applies the NOAA ETOPO1 $2.5$--$4.5$ km deep-ocean bathymetry window (`data/etopo1_1deg.npz`) to select deployable ocean sites, evaluates 20 candidate and existing sites across all 30 energy bins, and performs detector parameter sweeps ($E_{\mathrm{th}}$, $\sigma_E/E$, $\sigma_\theta$, flavor and charge identification).
-5. **Direct-PDF Publication Figures (`src/plot_fig1_earth_model.py`, `src/plot_fig2_3_4_prl.py`, `src/plot_figS1_3d_volume.py`)**:
-   Reproduces Figs. 1-4 of the Letter and Fig. S1 of the Supplementary Material directly as vector/high-DPI PDFs.
+Run commands from the repository root. The numerical inputs are included. See [the input notes](data/README.md) for sources and processing assumptions. For input checks and figure generation, use Python 3.12 with the packages below.
 
-## Repository Layout
-
-```text
-.
-├── Makefile
-├── requirements.txt
-├── data/
-│   ├── README.md                    # Instructions for downloading SEMUCB-WM1 & S40RTS NetCDF grids
-│   ├── etopo1_1deg.npz              # NOAA ETOPO1 1 deg x 1 deg global elevation/bathymetry grid
-│   ├── prem_paths_split_16.npz      # 425-layer PREM CMB-split 16-pt Gauss-Legendre chords
-│   ├── pbase_refined.npz            # 512-pt Gauss-Legendre 1D PREM baseline probabilities
-│   ├── daemonflux_flux_generic.npz  # Generic daemonflux atmospheric neutrino tables
-│   ├── daemonflux_site_calib.npz    # HKKM2015 site geomagnetic cutoff calibration factors
-│   └── daemonflux/                  # Site-calibrated atmospheric neutrino flux tables (8 sites)
-├── results/
-│   ├── semucb_8fac_results.json     # 8-facility discovery timescales (SEMUCB-WM1 & S40RTS)
-│   ├── semucb_roadmap_results.json  # Candidate sites, parameter sweeps, and detector archetypes
-│   └── semucb_global_grids.npz      # Full-globe 65,160-site 1 deg x 1 deg sensitivity grids
-└── src/
-    ├── earth_model_3d.py
-    ├── detector_model.py
-    ├── exact_propagator_gpu.py
-    ├── exact_propagator_cpu.cpp
-    ├── run_8facilities.py
-    ├── run_global_scan.py
-    ├── plot_fig1_earth_model.py
-    ├── plot_fig2_3_4_prl.py
-    └── plot_figS1_3d_volume.py
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+make verify
+make figures
 ```
 
-## Quick Start
+`make verify` checks SHA-256 hashes, quadrature normalization, geometric chord lengths, segment midpoints and the density and electron fraction of every sampled layer in the 16- and 32-node tables. `make figures` builds the density templates if needed and renders the PDFs in `figures/` using the saved analysis products in `results/`.
 
-### 1. Environment setup
+## Numerical reproduction
 
-```bash
-pip install -r requirements.txt
-make
+The propagation pipeline runs on Linux with a CUDA GPU, a compatible NVIDIA driver and toolkit, and CuPy. The global scan also uses a C++ compiler with OpenMP and GNU Make. Even the CPU worker uses PREM evolution tables initialized on the GPU. The reference environment used Python 3.12, NumPy 2.4.6, SciPy 1.18.0, CuPy 14.1.1 and CUDA 13.0. The scan holds layer evolution and prefix and suffix products on both host and device. Use a high-memory system.
+
+For a CUDA 13 installation with the toolkit already available, run
+
+```sh
+python -m pip install cupy-cuda13x==14.1.1
+make smoke
 ```
 
-`make` compiles `src/exact_propagator_cpu.cpp` into `src/libexact_prop_cpu.so` with OpenMP support. GPU execution additionally requires a CUDA toolkit and `cupy`.
+For other CUDA versions use the [matching CuPy installation](https://docs.cupy.dev/en/stable/install.html). `make smoke` builds the OpenMP library, compares CPU and GPU information values at 9° N, 52° E and 28° S, 61° E and checks the first site's profiled LLSVP information against 6.2796 × 10⁻⁵ per Mt yr. It exits before starting the global scan.
 
-### 2. Regenerate main figures from precomputed results
+To recompute the analysis in a fresh checkout, run
 
-All precomputed grids and JSON summaries for Figs. 2, 3, and 4 are included under `results/`:
-
-```bash
-python src/plot_fig2_3_4_prl.py
+```sh
+make reproduce
+make validate
+make figures
 ```
 
-Figures are written to `figures/`.
+These commands replace the corresponding output files. `make reproduce` can start with an empty `results/` directory. Its three stages run in the following order.
 
-### 3. Full end-to-end reproduction from seismic tomography grids
+| Target | Program | Product in `results/` |
+| --- | --- | --- |
+| `make facilities` | [facilities.py](src/facilities.py) | `semucb_8fac_results.json` with profiled Poisson fits, sampled chord searches and convergence checks |
+| `make scan` | [scan_1b.py](src/scan_1b.py) | `semucb_global_grids.npz` with nine information maps on the 181 × 360 latitude-longitude grid |
+| `make roadmap` | [roadmap.py](src/roadmap.py) | `semucb_roadmap_results.json` with site selection from the global grids, detector comparisons and mass projections |
 
-Download `SEMUCB-WM1_dvs.nc` and `S40RTS_dvs.nc` into `data/earth_models/` following `data/README.md`, then run:
+The accelerated scan uses a quadratic approximation for each layer propagator. With fractional density change `f`, it evaluates `U(f) ≈ U(0) + f D1 + f² D2`. Here `D1` is the analytical Fréchet derivative of the matrix exponential with respect to `f` at zero. With `δ = 0.005`, the second coefficient is `D2 = [U(δ) − U(0) − δ D1] / δ²`. The products of these layer matrices retain the ordering along the chord. For the 1 GeV threshold and 12% energy resolution in the map, the largest migration probability for the first three true-energy bins was 4.40 × 10⁻¹⁴. The scan omits those bins below approximately 0.536 GeV and evaluates the remaining 162 sub-energies together.
 
-```bash
-# Build 3D density anomaly templates
-python src/earth_model_3d.py
+`make smoke-fast` checks the accelerated path at the two reference sites. `make scan-reference` uses [scan180.py](src/scan180.py) for direct Cardano propagation at all 180 energies. The maximum relative difference in the sampled comparison with the direct calculation was 1.4 × 10⁻⁶. Both scan commands write the same grid filename. Save a copy before comparing the two. They resume separately from completed 90-site blocks in `results/scan_1b/` and `results/scan180/`. Move the relevant checkpoint directory aside before changing model assumptions, code or inputs.
 
-# Recompute 8-facility likelihood-ratio sensitivities and ORCA LoI site baseline
-python src/run_8facilities.py
+`make roadmap` by itself uses the existing grid file. `make validate` uses both result JSON files and writes `cc_check.json` and `response_checks.json`. It tests the cross-section weights, zenith migration at quadrature nodes, energy subdivision, simultaneous province propagation and larger density amplitudes. Numerical roundoff and the allocation of blocks to CPU and GPU workers can change the last digits.
 
-# Recompute full-globe 65,160-site 1 deg x 1 deg scan and detector roadmap
-OMP_NUM_THREADS=16 python src/run_global_scan.py
+## Interpreting the results
 
-# Generate all figures (including Fig. 1 and Fig. S1)
-python src/plot_fig1_earth_model.py
-python src/plot_fig2_3_4_prl.py
-python src/plot_figS1_3d_volume.py
-```
+- The main network includes IceCube Upgrade and excludes DeepCore. The DeepCore-only alternative retains the same six other facilities. Adding both IceCube configurations assumes independent samples and is an idealized comparison.
+- The joint LLSVP statistic tests zero amplitudes for both provinces with three plume amplitudes free. Individual province tests have a different null hypothesis. Matched two-template comparisons use only the provinces for both seismic models. The 13-plume template has a single amplitude.
+- Facility forecasts and site-level roadmap calculations propagate each template directly. The global scan uses the layer approximation described above. The fit combines the resulting event-rate differences linearly with signed amplitudes. Global maps use Fisher information. The 3σ threshold is a reference exposure criterion, with the number of tested amplitudes setting the chi-square critical value.
+- The calculation uses 30 logarithmic bins from 0.3 to 100 GeV with six true-energy subdivisions per bin. Gaussian energy migration is integrated above the reconstructed threshold, with upper overflow in the final bin. The nominal zenith response averages over uniform true cosine within each bin and discards reconstructed downgoing events. Azimuth remains unsmeared.
+- The chord search refines selected starting points locally. Its reported extrema are sampled values. The ocean-depth screen uses the sampled bathymetry only. Propagation always places detectors 3 km below the reference surface.
 
-## Dependencies and External References
-
-- **OscProb v2.3.0**: J. Coelho et al., Zenodo DOI `10.5281/zenodo.17651666` (`https://github.com/joaoabcoelho/OscProb`)
-- **SEMUCB-WM1**: S. W. French & B. A. Romanowicz, *Geophys. J. Int.* **199**, 1303 (2014); *Nature* **525**, 95 (2015)
-- **S40RTS**: J. Ritsema et al., *Geophys. J. Int.* **184**, 1223 (2011)
-- **daemonflux / HKKM2015**: J. P. Yanez & A. Fedynitch, *Phys. Rev. D* **107**, 123037 (2023); M. Honda et al., *Phys. Rev. D* **92**, 023004 (2015)
-- **ETOPO1**: C. Amante & B. W. Eakins, *NOAA Technical Memorandum NESDIS NGDC-24* (2009), DOI `10.7289/V5C8276M`
-
-## License
-
-Released under the MIT License (see `LICENSE`).
+The [MIT license](LICENSE) applies to the project code. The data retain their respective source terms and attribution requirements.

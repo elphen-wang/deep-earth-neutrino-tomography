@@ -5,7 +5,6 @@ mainstream SEMUCB-WM1 (+ S40RTS cross-check) 3D Earth tomography outputs.
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 import sys
 import numpy as np
@@ -13,17 +12,18 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from scipy.interpolate import RectBivariateSpline
-from scipy.ndimage import gaussian_filter
+from matplotlib.collections import LineCollection
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src"))
+HERE = Path(__file__).resolve().parent
+STAGED = HERE.name == "revision"
+ROOT = HERE.parent.parent if STAGED else HERE.parent
+sys.path.insert(0, str(HERE.parent if STAGED else HERE))
 import earth_model_3d as em3d
 
-OUT = str(REPO_ROOT / "results")
-TEX_FIG = str(REPO_ROOT / "figures")
-PNG_FIG = str(REPO_ROOT / "figures")
-os.makedirs(TEX_FIG, exist_ok=True)
+OUT = ROOT / ("outputs" if STAGED else "results")
+DATA = ROOT / ("input_data" if STAGED else "data")
+FIG_DIR = ROOT / ("tex/revision/figs" if STAGED else "figures")
+FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
     "font.family": "serif",
@@ -42,42 +42,42 @@ plt.rcParams.update({
     "ps.fonttype": 42,
 })
 
-CONTINENTS = [
-    [(-17,15),(-13,28),(-6,36),(10,37),(12,33),(25,32),(33,31),(43,12),(51,12),
-     (41,-2),(40,-15),(35,-26),(28,-33),(18,-35),(14,-22),(12,-6),(9,4),(1,6),
-     (-8,5),(-16,11),(-17,15)],
-    [(-9,37),(-9,43),(-2,43),(-5,48),(2,51),(8,54),(10,58),(5,61),(15,69),(28,71),
-     (42,68),(60,70),(75,73),(105,77),(140,73),(170,66),(162,55),(142,54),(135,44),
-     (128,35),(122,40),(121,31),(114,22),(108,16),(103,1),(98,16),(90,22),(80,8),
-     (72,21),(66,25),(56,26),(50,30),(48,29),(59,22),(44,13),(35,28),(36,36),
-     (27,37),(23,37),(18,40),(14,45),(5,43),(-5,36),(-9,37)],
-    [(-6,50),(1,51),(-2,58),(-6,57),(-6,50)],
-    [(130,31),(136,34),(141,38),(145,44),(140,42),(135,36),(130,31)],
-    [(44,-25),(47,-25),(50,-13),(48,-13),(44,-25)],
-    [(-166,60),(-162,70),(-135,70),(-110,69),(-95,68),(-82,63),(-78,52),(-64,59),
-     (-55,52),(-66,44),(-75,35),(-81,25),(-83,30),(-97,26),(-96,19),(-87,21),
-     (-84,10),(-78,8),(-85,10),(-93,15),(-105,20),(-110,24),(-117,32),(-124,42),
-     (-125,49),(-138,59),(-152,60),(-166,60)],
-    [(-44,60),(-22,70),(-18,81),(-45,83),(-72,77),(-52,68),(-44,60)],
-    [(-78,9),(-71,12),(-60,8),(-50,0),(-35,-6),(-38,-14),(-42,-23),(-53,-34),
-     (-65,-42),(-68,-55),(-75,-48),(-72,-35),(-71,-18),(-81,-5),(-78,9)],
-    [(114,-22),(122,-18),(131,-12),(136,-12),(142,-11),(146,-18),(153,-28),
-     (150,-37),(141,-38),(131,-32),(115,-34),(113,-26),(114,-22)],
-    [(-180,-72),(-140,-74),(-90,-73),(-60,-64),(-45,-74),(0,-70),(45,-68),
-     (90,-67),(135,-66),(165,-72),(180,-72)],
-]
+def load_coastline():
+    # Public domain Natural Earth 1:50m physical coastline, including offshore islands.
+    # https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_coastline.geojson
+    path = (HERE if STAGED else DATA) / "ne_50m_coastline.geojson"
+    segments = []
+    for feature in json.loads(path.read_text())["features"]:
+        geom = feature["geometry"]
+        coords = geom["coordinates"]
+        lines = [coords] if geom["type"] == "LineString" else coords
+        for line in lines:
+            points = np.asarray(line, dtype=float)
+            cuts = np.flatnonzero(abs(np.diff(points[:, 0])) > 180) + 1
+            segments.extend(seg for seg in np.split(points, cuts) if len(seg) > 1)
+    assert sum(map(len, segments)) > 50000
+    return segments
 
 
-def draw_continents(ax, color="white", alpha=0.55, lw=0.65):
-    for poly in CONTINENTS:
-        xs, ys = zip(*poly)
-        ax.plot(xs, ys, color=color, alpha=alpha, lw=lw, zorder=3)
+CONTINENTS = load_coastline()
+
+
+def draw_continents(ax, color="white", alpha=0.68, lw=0.29):
+    ax.add_collection(LineCollection(CONTINENTS, colors=color, linewidths=lw,
+                                     alpha=alpha, joinstyle="round", zorder=3))
+
+
+def save(fig, stem):
+    for ext, dpi in [("pdf", 600), ("png", 240)]:
+        fig.savefig(FIG_DIR / f"{stem}.{ext}", dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Wrote {stem}.pdf/.png")
 
 
 def make_fig2():
-    d = json.load(open(os.path.join(OUT, "semucb_8fac_results.json")))
+    d = json.loads((OUT / "semucb_8fac_results.json").read_text())
     per = d["per_facility"]
-    jnt = d["joint_8fac"]
+    jnt = d["joint_7fac_upgrade"]
 
     exps = sorted(per.keys(), key=lambda e: per[e]["llsvp_q2"]["T3sigma_yr"])
     exp_labels = {
@@ -96,18 +96,17 @@ def make_fig2():
         ("hawaii", "Hawaii"),
         ("iceland", "Iceland"),
         ("afar", "Afar"),
-        ("all13_plumes", "13 Deep\nPlumes"),
+        ("all13_plumes", "13 linked\nPlumes"),
     ]
 
-    rows = ["8-facility joint"] + exps
-    y_labels = ["8-facility joint"] + [exp_labels[e] for e in exps]
+    rows = ["7 incl. Upgrade"] + exps
+    y_labels = ["7 incl. Upgrade"] + [exp_labels[e] for e in exps]
     t_llsvp = [jnt["llsvp_q2"]["T3sigma_yr"]] + [per[e]["llsvp_q2"]["T3sigma_yr"] for e in exps]
     t_plume = [jnt["plumes_q3"]["T3sigma_yr"]] + [per[e]["plumes_q3"]["T3sigma_yr"] for e in exps]
-    t_s40 = [jnt["crosscheck_llsvp_q2"]["s40rts_weighted"]["T3sigma_yr"]] + [
-        per[e]["crosscheck_llsvp_q2_T3sigma"]["s40rts_weighted"] for e in exps
-    ]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.60), gridspec_kw={"width_ratios": [1.10, 1.08]})
+    matched = [jnt["crosscheck_llsvp_q2"]] + [per[e]["matched_2d_llsvp_q2"] for e in exps]
+    t_s40 = [m["s40rts_weighted"]["T3sigma_yr"] for m in matched]
+    t_sem = [m["semucb_weighted"]["T3sigma_yr"] for m in matched]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 3.10), gridspec_kw={"width_ratios": [1.10, 1.08]})
 
     y = np.arange(len(rows))
     h = 0.36
@@ -117,13 +116,14 @@ def make_fig2():
     ax1.text(17.5, 4.0, "10–30 yr", color="#1b4332", fontsize=6.0, ha="center", va="center", rotation=90, fontweight="bold",
              bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#2d6a4f", lw=0.4, alpha=0.92), zorder=8)
 
-    ax1.barh(y - h/2, t_llsvp, height=h, color="#1b4965", label=r"LLSVPs ($q=2$)", zorder=3)
-    ax1.barh(y + h/2, t_plume, height=h, color="#c8553d", alpha=0.90, label=r"3 Plumes ($q=3$)", zorder=3)
-    ax1.scatter(t_s40, y - h/2, marker="d", s=11, facecolors="#ffd166", edgecolors="#1b4965", linewidths=0.55,
-                label="S40RTS", zorder=5)
+    ax1.barh(y - h/2, t_llsvp, height=h, color="#1b4965", label=r"LLSVPs ($q=2$, 5D)", zorder=3)
+    ax1.barh(y + h/2, t_plume, height=h, color="#c8553d", alpha=0.90, label=r"3 plumes ($q=3$, 5D)", zorder=3)
+    ax1.scatter(t_sem, y - 0.76*h, marker="o", s=10, c="white", edgecolors="#1b4965", linewidths=0.55, label="SEMUCB (2D)", zorder=5)
+    ax1.scatter(t_s40, y - 0.24*h, marker="d", s=11, facecolors="#ffd166", edgecolors="#1b4965", linewidths=0.55,
+                label="S40RTS (2D)", zorder=5)
 
     for yi, tl, tp in zip(y, t_llsvp, t_plume):
-        ax1.text(max(tl, t_s40[yi]) * 1.70, yi - h/2, f"{tl:.1e}".replace("e+0", "e").replace("e+", "e"),
+        ax1.text(max(tl, t_s40[yi], t_sem[yi]) * 2, yi - h/2, f"{tl:.1e}".replace("e+0", "e").replace("e+", "e"),
                  va="center", ha="left", fontsize=5.7, color="#1b4965")
         ax1.text(tp * 1.32, yi + h/2, f"{tp:.1e}".replace("e+0", "e").replace("e+", "e"),
                  va="center", ha="left", fontsize=5.7, color="#9e2a2b")
@@ -132,24 +132,24 @@ def make_fig2():
     ax1.set_yticks(y)
     ax1.set_yticklabels(y_labels)
     ax1.get_yticklabels()[0].set_fontweight("bold")
-    ax1.set_ylim(8.65, -1.65)
+    ax1.set_ylim(8.65, -2.10)
     ax1.set_xscale("log")
     ax1.set_xlim(5, 8.0e12)
-    ax1.set_xlabel(r"Pure-statistics $3\sigma$ exposure time $T_{3\sigma}$ [yr]")
-    ax1.set_title(r"(a) $3\sigma$ discovery timescale", loc="left", fontweight="bold", fontsize=8.3)
+    ax1.set_xlabel(r"Asimov $3\sigma$ exposure time $T_{3\sigma}$ [yr]")
+    ax1.set_title(r"(a) $3\sigma$ exposure threshold", loc="left", fontweight="bold", fontsize=8.3)
     ax1.grid(axis="x", alpha=0.25, which="major")
-    ax1.legend(loc="upper center", ncol=3, frameon=False, fontsize=5.15, handlelength=0.95, handletextpad=0.30, columnspacing=0.55, borderaxespad=0.18)
+    ax1.legend(loc="upper center", ncol=2, frameon=False, fontsize=5.9, handlelength=0.95, handletextpad=0.30, columnspacing=0.55, borderaxespad=0.18)
 
     mat = np.zeros((len(exps), len(structs)))
     for i, e in enumerate(exps):
         for j, (skey, _) in enumerate(structs):
             mat[i, j] = np.log10(max(per[e]["single"][skey]["dchi2_yr"], 1e-12))
 
-    im = ax2.imshow(mat, cmap="viridis", aspect="auto", vmin=-10.2, vmax=-3.7)
+    im = ax2.imshow(mat, cmap="viridis", aspect="auto", vmin=np.floor(mat.min()), vmax=np.ceil(mat.max()))
     for i in range(len(exps)):
         for j in range(len(structs)):
             val = mat[i, j]
-            txt_col = "black" if val > -6.0 else "white"
+            txt_col = "black" if im.norm(val) > 0.52 else "white"
             ax2.text(j, i, f"{val:.1f}", ha="center", va="center", fontsize=6.0, color=txt_col)
     ax2.axvline(1.5, color="white", lw=1.2, ls="--")
     ax2.axvline(4.5, color="white", lw=0.9, ls=":")
@@ -157,202 +157,127 @@ def make_fig2():
     ax2.set_xticklabels([s[1] for s in structs], fontsize=5.4)
     ax2.set_yticks(range(len(exps)))
     ax2.set_yticklabels([exp_labels[e] for e in exps], fontsize=6.8)
-    ax2.set_title(r"(b) Per-structure $\log_{10}(\Delta\chi^2/\mathrm{yr})$", loc="left", fontweight="bold", fontsize=8.3)
+    ax2.set_title(r"(b) Single-template $\log_{10}(\Delta\chi^2/\mathrm{yr})$", loc="left", fontweight="bold", fontsize=8.3)
     cb = fig.colorbar(im, ax=ax2, fraction=0.048, pad=0.03)
     cb.ax.tick_params(labelsize=6.6)
     cb.set_label(r"$\log_{10}(\Delta\chi^2/\mathrm{yr})$", fontsize=7.3)
 
     plt.tight_layout(w_pad=1.0)
-    for out_path in [
-        os.path.join(TEX_FIG, "fig2_current_facilities.pdf"),
-        os.path.join(PNG_FIG, "fig2_current_facilities.png"),
-    ]:
-        fig.savefig(out_path, dpi=220, bbox_inches="tight")
-    plt.close(fig)
-    print("Wrote fig2_current_facilities.pdf/.png")
+    save(fig, "fig2_current_facilities")
 
 
-def _interp_periodic(lat_g, lon_g, Z, n_lat=361, n_lon=721, sigma=0.8):
-    lon_ext = np.concatenate([lon_g - 360.0, lon_g, lon_g + 360.0])
-    Z_ext = np.concatenate([Z, Z, Z], axis=1)
-    logZ = np.log10(np.maximum(Z_ext, 1e-12))
-    logZ_s = gaussian_filter(logZ, sigma=sigma)
-    spl = RectBivariateSpline(lat_g, lon_ext, logZ_s, kx=3, ky=3)
-    lat_f = np.linspace(float(lat_g[0]), float(lat_g[-1]), n_lat)
-    lon_f = np.linspace(-180.0, 180.0, n_lon)
-    return lat_f, lon_f, spl(lat_f, lon_f)
+def coords(pair):
+    lat, lon = pair
+    return f"{abs(lat):g}°{'N' if lat >= 0 else 'S'}, {abs(lon):g}°{'E' if lon >= 0 else 'W'}"
+
+
+def roadmap():
+    rm = json.loads((OUT / "semucb_roadmap_results.json").read_text())
+    if "screened_semucb_coords" not in rm["bathymetry_constraint"]:
+        raise ValueError("Full-grid roadmap required for publication figures")
+    return rm
 
 
 def make_fig3():
-    z = np.load(os.path.join(OUT, "semucb_global_grids.npz"))
-    rm = json.load(open(os.path.join(OUT, "semucb_roadmap_results.json")))
-    lat_g, lon_g = z["lat_grid"], z["lon_grid"]
-    lat_f, lon_f, log_ll = _interp_periodic(lat_g, lon_g, z["grid_llsvp"])
-    _, _, log_s40 = _interp_periodic(lat_g, lon_g, z["s40_llsvp"])
-    _, _, log_pl13 = _interp_periodic(lat_g, lon_g, z["grid_all13"])
+    rm = roadmap()
+    z = np.load(OUT / "semucb_global_grids.npz")
+    lat, lon = z["lat_grid"], z["lon_grid"]
+    ll, pl = z["grid_llsvp"], z["grid_all13"]
+    if not (np.array_equal(lat, np.arange(-90, 91)) and np.array_equal(lon, np.arange(-180, 180))):
+        raise ValueError("Expected complete 1° global grid")
+    for field in [ll, pl, z["s40_llsvp"], z["grid_llsvp_2d"]]:
+        if field.shape != (len(lat), len(lon)) or not np.all(np.isfinite(field) & (field > 0)):
+            raise ValueError("Invalid or unfinished global grid")
+    i, j = np.unravel_index(ll.argmax(), ll.shape)
+    if not np.array_equal([lat[i], lon[j]], rm["global_llsvp_coords"]):
+        raise ValueError("Global grid peak and roadmap disagree")
 
-    peak_s = 10.0 ** float(log_ll.max())
-    lv90 = np.log10(0.90 * peak_s)
-
-    io_la, io_lo = rm["best_llsvp_coords"]
-    pa_la, pa_lo = rm["best_pacific_coords"]
-
-    fig = plt.figure(figsize=(7.15, 3.36))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 0.068], hspace=0.52, wspace=0.10, bottom=0.22)
-    ax1 = fig.add_subplot(gs[0, 0])
-    ax2 = fig.add_subplot(gs[0, 1], sharey=ax1)
-    cax1 = fig.add_subplot(gs[1, 0])
-    cax2 = fig.add_subplot(gs[1, 1])
-
-    ARC_COL = "#22c55e"
-    S40_COL = "#00e5ff"
-
-    im1 = ax1.pcolormesh(lon_f, lat_f, log_ll, cmap="inferno", shading="auto", rasterized=True, vmin=-5.10, vmax=-4.10)
-    ax1.contour(lon_f, lat_f, log_ll, levels=[-4.7, -4.5, -4.3], colors="white", linewidths=0.42, linestyles="dashed", alpha=0.58)
-    ax1.contour(lon_f, lat_f, log_s40, levels=[-4.30], colors=S40_COL, linewidths=0.75, linestyles="--", alpha=0.90, zorder=4)
-
-    # Fine emerald solid >=90% global peak siting arc (100% physics-computed)
-    ax1.contour(lon_f, lat_f, log_ll, levels=[lv90], colors="black", linewidths=1.35, linestyles="solid", alpha=0.72, zorder=5)
-    ax1.contour(lon_f, lat_f, log_ll, levels=[lv90], colors=ARC_COL, linewidths=0.82, linestyles="solid", alpha=1.0, zorder=6)
-
-    draw_continents(ax1, color="white", alpha=0.52, lw=0.55)
-
-    def _fmt_coord(la, lo):
-        ns = "N" if la >= 0 else "S"
-        ew = "E" if lo >= 0 else "W"
-        return rf"${abs(la):.0f}^\circ${ns}, ${abs(lo):.0f}^\circ${ew}"
-
-    ax1.plot([io_lo], [io_la], marker="*", ls="none", ms=8.5, mfc="#ffd166", mec="black", mew=0.50, zorder=9)
-    ax1.plot([pa_lo], [pa_la], marker="*", ls="none", ms=7.6, mfc="#4cc9f0", mec="black", mew=0.50, zorder=9)
-
-    ax1.annotate(
-        r"$\geq\!90\%$ peak" + "\n" + r"siting arc",
-        xy=(63.5, -24.0), xytext=(80.0, -52.0),
-        color="#dcfce7", fontsize=5.0, fontweight="bold", ha="left", va="center",
-        bbox=dict(boxstyle="round,pad=0.14", fc="black", ec=ARC_COL, lw=0.50, alpha=0.80),
-        arrowprops=dict(arrowstyle="->", color=ARC_COL, lw=0.80, connectionstyle="arc3,rad=-0.15"),
-        zorder=10,
-    )
-
-    facs = [
-        ("ORCA", 6.03, 42.80, (-24, 4)),
-        (r"ESS$\nu$SB", 15.1, 58.1, (5, 3)),
-        ("INO", 77.3, 10.0, (5, 3)),
-        ("DUNE", -103.8, 44.4, (4, 4)),
-        ("HK/SK", 137.3, 36.4, (-28, 5)),
-        ("IceCube", 0.0, -89.2, (6, 6)),
-    ]
-    for nm, lo, la, (dx, dy) in facs:
-        ax1.plot([lo], [la], marker="o", ms=3.0, mfc="white", mec="black", mew=0.50, clip_on=False, zorder=9)
-        ax1.annotate(nm, (lo, la), xytext=(dx, dy), textcoords="offset points",
-                     color="white", fontsize=5.2, fontweight="bold",
-                     bbox=dict(boxstyle="round,pad=0.10", fc="black", ec="none", alpha=0.58), zorder=10)
-
-    ax1.set_xlim(-180, 180)
-    ax1.set_ylim(-90, 90)
-    ax1.set_xticks([-120, -60, 0, 60, 120])
-    ax1.set_yticks([-90, -60, -30, 0, 30, 60, 90])
-    ax1.set_xlabel("Longitude [deg]", labelpad=2.0)
-    ax1.set_ylabel("Latitude [deg]")
-    ax1.set_title(r"(a) LLSVP sensitivity (SEMUCB-WM1)", loc="left", fontweight="bold", fontsize=8.0)
-    cb1 = fig.colorbar(im1, cax=cax1, orientation="horizontal")
-    cb1.ax.tick_params(labelsize=6.5, pad=1.5)
-    cb1.set_label(r"$\log_{10}[\Delta\chi^2 / (\mathrm{Mton\cdot yr})]$ (1 GeV, 12%, $5^\circ$)", fontsize=6.7, labelpad=2.0)
-
-    leg_a_handles = [
-        Line2D([], [], marker="*", ls="none", ms=7.0, mfc="#ffd166", mec="black", mew=0.45, label=f"SW IO ({_fmt_coord(io_la, io_lo)})"),
-        Line2D([], [], color=ARC_COL, lw=1.05, ls="-", label=r"$\geq 90\%$ peak arc"),
-        Line2D([], [], marker="*", ls="none", ms=6.5, mfc="#4cc9f0", mec="black", mew=0.45, label=f"S. Pac. ({_fmt_coord(pa_la, pa_lo)})"),
-        Line2D([], [], color="#0097a7", lw=0.95, ls="--", label=r"S40RTS ($10^{-4.30}$)"),
-    ]
-    cax1.legend(
-        handles=leg_a_handles, loc="upper center", bbox_to_anchor=(0.50, -3.25),
-        ncol=2, frameon=False, fontsize=6.0, handlelength=1.4, handletextpad=0.38, columnspacing=1.10, labelspacing=0.32,
-    )
-
-    im2 = ax2.pcolormesh(lon_f, lat_f, log_pl13, cmap="magma", shading="auto", rasterized=True, vmin=-6.8, vmax=-4.75)
-    ax2.contour(lon_f, lat_f, log_pl13, levels=[-6.0, -5.5, -5.0], colors="white", linewidths=0.50, alpha=0.78)
-    draw_continents(ax2, color="white", alpha=0.52, lw=0.55)
-
-    for idx, (nm, la0, lo0) in enumerate(em3d.PRIMARY_HOTSPOTS):
-        if idx < 3:
-            ax2.plot([lo0], [la0], marker="^", ms=4.6, mfc="#4cc9f0", mec="black", mew=0.50, zorder=7)
-        else:
-            ax2.plot([lo0], [la0], marker="^", ms=3.3, mfc="#90e0ef", mec="black", mew=0.45, zorder=6)
-
-    lbls = [
-        ("Hawaii", -155, 19, (6, 4)),
-        ("Iceland", -19, 65, (6, -7)),
-        ("Afar", 42, 11, (6, 4)),
-        ("S. Pac.\ncluster", -132, -29, (18, -20)),
-    ]
-    for nm, lo, la, (dx, dy) in lbls:
-        kw = dict(arrowprops=dict(arrowstyle="-", color="#4cc9f0", lw=0.65, alpha=0.85)) if "cluster" in nm else {}
-        ax2.annotate(nm, (lo, la), xytext=(dx, dy), textcoords="offset points",
-                     color="#4cc9f0", fontsize=5.7, fontweight="bold",
-                     bbox=dict(boxstyle="round,pad=0.11", fc="black", ec="none", alpha=0.60), zorder=8, **kw)
-
-    ax2.set_xlim(-180, 180)
-    ax2.set_ylim(-90, 90)
-    ax2.set_xticks([-120, -60, 0, 60, 120])
-    plt.setp(ax2.get_yticklabels(), visible=False)
-    ax2.set_xlabel("Longitude [deg]", labelpad=2.0)
-    ax2.set_title(r"(b) Deep-plume network (13 plumes)", loc="left", fontweight="bold", fontsize=8.0)
-    cb2 = fig.colorbar(im2, cax=cax2, orientation="horizontal")
-    cb2.set_ticks([-6.5, -6.0, -5.5, -5.0])
-    cb2.ax.tick_params(labelsize=6.5, pad=1.5)
-    cb2.set_label(r"$\log_{10}[\Delta\chi^2 / (\mathrm{Mton\cdot yr})]$ (same detector)", fontsize=6.7, labelpad=2.0)
-
-    leg_b_handles = [
-        Line2D([], [], marker="^", ls="none", ms=4.8, mfc="#4cc9f0", mec="black", mew=0.50, label="Iconic plumes (3)"),
-        Line2D([], [], color="0.45", lw=0.80, ls="--", label=r"Contours: $-6.0, -5.5, -5.0$"),
-        Line2D([], [], marker="^", ls="none", ms=3.6, mfc="#90e0ef", mec="black", mew=0.45, label="Other deep plumes (10)"),
-    ]
-    cax2.legend(
-        handles=leg_b_handles, loc="upper center", bbox_to_anchor=(0.50, -3.25),
-        ncol=2, frameon=False, fontsize=6.0, handlelength=1.4, handletextpad=0.38, columnspacing=1.05, labelspacing=0.32,
-    )
-
-    for out_path in [
-        os.path.join(TEX_FIG, "fig3_global_siting_map.pdf"),
-        os.path.join(PNG_FIG, "fig3_global_siting_map.png"),
-    ]:
-        fig.savefig(out_path, dpi=600 if out_path.endswith(".pdf") else 280, bbox_inches="tight")
-    plt.close(fig)
-    print("Wrote ultra-smooth 600-dpi fig3_global_siting_map.pdf/.png")
+    fig, axes = plt.subplots(1, 2, figsize=(7.15, 3.25), sharey=True)
+    fig.subplots_adjust(left=.09, right=.98, top=.89, bottom=.46, wspace=.09)
+    titles = ["(a) Joint LLSVP test (SEMUCB-WM1)", "(b) Linked 13-plume template"]
+    lon_wrap = np.r_[lon, 180.]
+    for ax, field, title, cmap in zip(axes, [ll, pl], titles, ["inferno", "magma"]):
+        log = np.log10(field)
+        im = ax.pcolormesh(lon_wrap, lat, np.c_[log, log[:, 0]], shading="nearest",
+                           cmap=cmap, rasterized=True)
+        draw_continents(ax)
+        ax.set(xlim=(-180, 180), ylim=(-90, 90), xticks=np.arange(-120, 121, 60),
+               yticks=np.arange(-90, 91, 30), xlabel="Longitude [deg]")
+        ax.set_title(title, loc="left", fontsize=8.1, fontweight="bold")
+        cb = fig.colorbar(im, cax=ax.inset_axes([0, -.37, 1, .07]), orientation="horizontal")
+        cb.ax.tick_params(labelsize=6.5, pad=1.5)
+        cb.set_label(r"$\log_{10}[\Delta\chi^2/(\mathrm{Mt}\,\mathrm{yr})]$", fontsize=7, labelpad=1)
+    a, b = axes
+    a.set_ylabel("Latitude [deg]")
+    handles = []
+    for name, key, color in [("Indian Ocean", "llsvp", "#ffd166"), ("Pacific", "pacific", "#63caff")]:
+        loc = rm[f"best_{key}_coords"]
+        star, = a.plot(loc[1], loc[0], marker="*", ls="none", ms=8, mfc=color, mec="black", mew=.55,
+                       label=f"{name} ({coords(loc)})", zorder=9)
+        handles.append(star)
+    # Threshold the raw samples first. Close the periodic seam before tracing boundaries.
+    mask = ll >= .9 * ll.max()
+    fields = [(mask, .5, "#00d870", "-", "≥90% of peak (5D)"),
+              (z["grid_llsvp_2d"], 4e-5, "white", ":", "SEMUCB (2D)"),
+              (z["s40_llsvp"], 4e-5, "#00deff", "--", "S40RTS (2D)")]
+    for field, level, color, style, label in fields:
+        if not field.min() < level < field.max():
+            raise ValueError(f"{label} contour level outside grid range")
+        for col, width in [("#24212b", 1.6), (color, .84)]:
+            a.contour(lon_wrap, lat, np.c_[field, field[:, 0]], levels=[level], colors=col,
+                      linewidths=width, linestyles=style, zorder=5)
+        handles.append(Line2D([], [], color="#545454" if color == "white" else color,
+                              lw=1.3, ls=style, label=label))
+    kw = dict(loc="upper center", bbox_to_anchor=(.5, -.61), frameon=False, fontsize=6,
+              handlelength=1.6, columnspacing=.8, handletextpad=.35, ncol=2)
+    a.legend(handles=handles, **kw)
+    markers = []
+    for idx, (name, y, x) in enumerate(em3d.PRIMARY_HOTSPOTS):
+        main = idx < 3
+        h, = b.plot(x, y, marker="^", ls="none", ms=5 if main else 3.6,
+                    mfc="#4cc9f0" if main else "#acecf8", mec="black", mew=.48, zorder=7,
+                    label="Individual tests (3)" if main else "Other hotspots (10)")
+        if idx in [0, 3]:
+            markers.append(h)
+        if main:
+            b.annotate(name, (x, y), xytext=(5, 3), textcoords="offset points", color="white",
+                       fontsize=6, fontweight="bold", bbox=dict(fc="black", ec="none", alpha=.65, pad=1))
+    b.legend(handles=markers, **kw)
+    save(fig, "fig3_global_siting_map")
 
 
 def make_fig4():
-    d = json.load(open(os.path.join(OUT, "semucb_roadmap_results.json")))
+    d = roadmap()
     arch = d["archetypes"]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.60), gridspec_kw={"width_ratios": [1.04, 1.12]})
-
-    base = arch["ORCA_class_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 3.20), gridspec_kw={"width_ratios": [1, 1.20]})
+    io = coords(d["best_llsvp_coords"])
+    pac = coords(d["best_pacific_coords"])
     configs = [
-        ("ORCA-class @ ORCA\n(2 GeV, 27.5/30%, 7.5°, e+μ)", arch["ORCA_class_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]),
-        ("ORCA-class @ SW IO\n(siting gain alone)", arch["ORCA_class_at_OptSite"]["dchi2_Mt_yr"]["llsvp_group"]),
-        ("Next-Gen Ice @ South Pole\n(1 GeV, 12%, 5°, e+μ)", arch["NextGen_Ice_at_SouthPole"]["dchi2_Mt_yr"]["llsvp_group"]),
-        ("Next-Gen Water @ ORCA\n(1 GeV, 12%, 5°, e+μ)", arch["NextGen_Water_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]),
-        ("Next-Gen Water @ S. Pac.\n(Pacific Jason peak)", arch["NextGen_Water_at_SWPac"]["dchi2_Mt_yr"]["llsvp_group"]),
-        ("Next-Gen Water @ SW IO\n(1 GeV, 12%, 5°, e+μ)", arch["NextGen_Water_at_OptSite"]["dchi2_Mt_yr"]["llsvp_group"]),
-        ("High-Res + Full CID @ SW IO\n(1 GeV, 10%, 2°, e±+μ±)", arch["HighRes_CID_at_OptSite"]["dchi2_Mt_yr"]["llsvp_group"]),
-        ("Ideal 0-res limit @ SW IO\n(0.3 GeV, 0% res, ε=1)", arch["Ideal_0res_CID_at_OptSite"]["dchi2_Mt_yr"]["llsvp_group"]),
+        ("ORCA-class at ORCA\n2 GeV, 27.5/30%, 7.5°, ε=0.80", "ORCA_class_at_ORCA"),
+        (f"ORCA-class, Indian Ocean\n{io}, ε=0.80", "ORCA_class_at_OptSite"),
+        ("Next-gen ice at South Pole\n1 GeV, 12%, 5°, ε=0.80", "NextGen_Ice_at_SouthPole"),
+        ("Next-gen water at ORCA\n1 GeV, 12%, 5°, ε=0.80", "NextGen_Water_at_ORCA"),
+        (f"Water, Pacific joint peak\n{pac}, ε=0.80", "NextGen_Water_at_SWPac"),
+        (f"Water, Indian Ocean\n{io}, ε=0.80", "NextGen_Water_at_OptSite"),
+        ("High-res. CID, Indian Ocean\n1 GeV, 10%, 2°, ε=0.80", "HighRes_CID_eff80_OptSite"),
+        ("High-res. CID, Indian Ocean\n1 GeV, 10%, 2°, ε=0.85", "HighRes_CID_at_OptSite"),
+        ("Perfect within bins, CID\nIndian Ocean, 0.3 GeV, ε=1", "Ideal_0res_CID_at_OptSite"),
     ]
-    labels_a = [c[0] for c in configs]
-    gains = [c[1] / base for c in configs]
-    bar_cols = ["#8d99ae", "#457b9d", "#52b788", "#4895ef", "#2a9d8f", "#1d3557", "#0b7285", "#495057"]
+    base = arch["ORCA_class_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]
+    labels_a = [label for label, _ in configs]
+    gains = [arch[key]["dchi2_Mt_yr"]["llsvp_group"] / base for _, key in configs]
+    bar_cols = ["#8d99ae", "#457b9d", "#52b788", "#4895ef", "#2a9d8f", "#1d3557", "#55a5b0", "#0b7285", "#495057"]
 
     y = np.arange(len(configs))
     ax1.axvline(1.0, color="0.4", lw=0.8, ls="--", zorder=1)
     ax1.barh(y, gains, height=0.64, color=bar_cols, zorder=3)
     for yi, g in zip(y, gains):
-        ax1.text(g + 0.55, yi, f"{g:.1f}×", va="center", ha="left", fontsize=6.3, fontweight="bold", color="0.15")
+        ax1.text(g + 0.025*max(gains), yi, f"{g:.1f}×", va="center", ha="left", fontsize=6.3, fontweight="bold", color="0.15")
     ax1.set_yticks(y)
     ax1.set_yticklabels(labels_a, fontsize=6.0)
     ax1.invert_yaxis()
     ax1.set_xlim(0, max(gains) * 1.24)
-    ax1.set_xlabel(r"LLSVP $\Delta\chi^2/(\mathrm{Mton\cdot yr})$ vs ORCA-class @ ORCA")
+    ax1.set_xlabel(r"LLSVP information gain vs ORCA-class at ORCA")
     ax1.set_title("(a) Siting & detector leverage", loc="left", fontweight="bold", fontsize=8.3)
     ax1.grid(axis="x", alpha=0.25)
 
@@ -379,32 +304,25 @@ def make_fig4():
     ax2.fill_between(M, (m_hcid / 16.0) / M, m_hcid / M, color="#0b7285", alpha=0.16, zorder=2)
 
     ax2.loglog(M, m_orca / M, color="#6c757d", lw=1.05, ls=":", label="ORCA-class @ ORCA (+0.5%)")
-    ax2.loglog(M, m_next / M, color="#1d3557", lw=1.65, ls="-", label="Next-Gen Water @ SW IO (+0.5%–2%)")
-    ax2.loglog(M, m_hcid / M, color="#0b7285", lw=1.65, ls="-", label="High-Res + CID @ SW IO (+0.5%–2%)")
-    ax2.loglog(M, m_ideal / M, color="#343a40", lw=1.0, ls="--", label="Ideal 0-res limit (+0.5%)")
-    ax2.loglog(M, m_pl13 / M, color="#c8553d", lw=1.35, ls="-.", label="13 Deep Plumes @ S. Pac. (High-Res + CID)")
-    ax2.loglog(M, m_pl1 / M, color="#e76f51", lw=1.1, ls=(0, (3, 1.5, 1, 1.5)), label="Best Single Plume @ Hawaii (High-Res + CID)")
+    ax2.loglog(M, m_next / M, color="#1d3557", lw=1.65, ls="-", label="Water, Indian Ocean (+0.5% to +2%)")
+    ax2.loglog(M, m_hcid / M, color="#0b7285", lw=1.65, ls="-", label="High-res. CID, Indian Ocean (+0.5% to +2%)")
+    ax2.loglog(M, m_ideal / M, color="#343a40", lw=1.0, ls="--", label="Perfect within bins, CID (+0.5%)")
+    ax2.loglog(M, m_pl13 / M, color="#c8553d", lw=1.35, ls="-.", label="13 linked plumes, CID (13-plume site)")
+    ax2.loglog(M, m_pl1 / M, color="#e76f51", lw=1.1, ls=(0, (3, 1.5, 1, 1.5)), label="Best single plume, CID (3-plume site)")
 
     ax2.set_xlim(2.5, 1.5e4)
     ax2.set_ylim(1.7, 5.0e6)
-    ax2.set_xlabel(r"Effective GeV target mass $M_{\mathrm{eff}}$ [Mton]")
-    ax2.set_ylabel(r"$3\sigma$ discovery exposure time $T_{3\sigma}$ [yr]")
+    ax2.set_xlabel(r"Target mass before efficiency $M$ [Mt]")
+    ax2.set_ylabel(r"$3\sigma$ Asimov exposure $T_{3\sigma}$ [yr]")
     ax2.set_title("(b) Mass & exposure roadmap", loc="left", fontweight="bold", fontsize=8.3)
     ax2.grid(alpha=0.25, which="major")
-    ax2.legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor="0.8", fontsize=5.0, borderpad=0.30, labelspacing=0.25)
+    ax2.legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor="0.8", fontsize=5.7, borderpad=0.30, labelspacing=0.25)
 
     plt.tight_layout(w_pad=1.0)
-    for out_path in [
-        os.path.join(TEX_FIG, "fig4_detector_roadmap.pdf"),
-        os.path.join(PNG_FIG, "fig4_detector_roadmap.png"),
-    ]:
-        fig.savefig(out_path, dpi=220, bbox_inches="tight")
-    plt.close(fig)
-    print("Wrote fig4_detector_roadmap.pdf/.png")
+    save(fig, "fig4_detector_roadmap")
 
 
 if __name__ == "__main__":
-    make_fig2()
-    make_fig3()
-    make_fig4()
-    print("All SEMUCB-WM1 PRL figures generated cleanly!")
+    plots = {"2": make_fig2, "3": make_fig3, "4": make_fig4}
+    for number in sys.argv[1:] or plots:
+        plots[number]()

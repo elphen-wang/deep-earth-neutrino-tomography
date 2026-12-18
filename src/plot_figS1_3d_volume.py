@@ -6,9 +6,6 @@ Uses 2D screen-projected callouts (proj3d) so labels are never occluded by
 """
 from __future__ import annotations
 
-import os
-from pathlib import Path
-import sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -17,13 +14,10 @@ from matplotlib.colors import Normalize
 from matplotlib.cm import ScalarMappable
 from mpl_toolkits.mplot3d import Axes3D, proj3d  # noqa: F401
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src"))
 import plot_fig2_3_4_prl as mpf
 import earth_model_3d as em3d
 
-FIG_DIR = REPO_ROOT / "figures"
-FIG_DIR.mkdir(parents=True, exist_ok=True)
+FIG_DIR = mpf.FIG_DIR
 OUT_PDF = str(FIG_DIR / "figS1_earth_3d_volume.pdf")
 OUT_PNG = str(FIG_DIR / "figS1_earth_3d_volume.png")
 
@@ -72,22 +66,11 @@ def plot_sphere(ax, radius, color, alpha, n_u=56, n_v=28, graticule_alpha=0.0):
 
 def plot_3d_continents(ax, view_vec):
     for poly in mpf.CONTINENTS:
-        lons, lats = zip(*poly)
-        lons = np.asarray(lons, dtype=float)
-        lats = np.asarray(lats, dtype=float)
-        lo_d, la_d = [], []
-        for i in range(len(lons) - 1):
-            n_sub = max(2, int(np.hypot(lons[i+1] - lons[i], lats[i+1] - lats[i]) / 2.5))
-            lo_d.append(np.linspace(lons[i], lons[i+1], n_sub, endpoint=False))
-            la_d.append(np.linspace(lats[i], lats[i+1], n_sub, endpoint=False))
-        lo_d.append([lons[-1]])
-        la_d.append([lats[-1]])
-        lo_a = np.concatenate(lo_d)
-        la_a = np.concatenate(la_d)
+        lo_a, la_a = poly.T
         x, y, z = sph_to_xyz(R_E * 1.002, la_a, lo_a)
         dots = (x * view_vec[0] + y * view_vec[1] + z * view_vec[2]) / (R_E * 1.002)
         front = dots >= -0.02
-        for mask, col, lw, alp in [(front, "0.18", 0.72, 0.78), (~front, "0.55", 0.35, 0.14)]:
+        for mask, col, lw, alp in [(front, "0.18", 0.28, 0.66), (~front, "0.55", 0.18, 0.10)]:
             idx = np.where(mask)[0]
             if len(idx) < 2:
                 continue
@@ -103,7 +86,7 @@ def project_3d_to_2d(ax, x, y, z):
 
 
 def make_figS1():
-    z = np.load(str(REPO_ROOT / "results" / "earth_model_3d_templates.npz"), allow_pickle=True)
+    z = np.load(str(mpf.OUT / "earth_model_3d_templates.npz"), allow_pickle=True)
     dep = z["semucb_depth"].astype(np.float64)
     lat = z["semucb_lat"].astype(np.float64)
     lon = z["semucb_lon"].astype(np.float64)
@@ -261,7 +244,7 @@ def make_figS1():
     cb2.set_label(r"Deep plumes $\delta\rho/\rho$ [%] ($R_{\rho/s}=+0.25$)", fontsize=6.8, labelpad=1.8)
 
     for out_p in [OUT_PDF, OUT_PNG]:
-        fig.savefig(out_p, dpi=300 if out_p.endswith(".pdf") else 220, bbox_inches="tight")
+        fig.savefig(out_p, dpi=600 if out_p.endswith(".pdf") else 220, bbox_inches="tight")
     plt.close(fig)
     print(f"Wrote {OUT_PDF} and {OUT_PNG}")
 
