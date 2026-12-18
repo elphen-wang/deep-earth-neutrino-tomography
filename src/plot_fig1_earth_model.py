@@ -114,11 +114,6 @@ def make_fig1():
     jumps = np.where(np.abs(np.diff(lo_tr)) > 180.0)[0] + 1
     for seg_lo, seg_la in zip(np.split(lo_tr, jumps), np.split(la_tr, jumps)):
         ax1.plot(seg_lo, seg_la, color="#2a9d8f", lw=0.90, ls=":", alpha=0.95, zorder=5)
-    halo_gc_a = [pe.withStroke(linewidth=1.5, foreground="white", alpha=0.88)]
-    ax1.text(16.0, -10.5, "A", fontsize=6.4, fontweight="bold", color="#0f766e",
-             ha="center", va="bottom", path_effects=halo_gc_a, zorder=9)
-    ax1.text(-164.0, 19.5, "A'", fontsize=6.4, fontweight="bold", color="#0f766e",
-             ha="center", va="bottom", path_effects=halo_gc_a, zorder=9)
 
     for idx, (nm, la0, lo0) in enumerate(em3d.PRIMARY_HOTSPOTS):
         if idx < 3:
@@ -174,16 +169,34 @@ def make_fig1():
     im2 = ax2.pcolormesh(XX, YY, drho_gc, cmap="RdBu_r", norm=norm_gc, shading="gouraud", rasterized=True, zorder=0)
 
     ax2.plot(3480.0 * np.cos(tt), 3480.0 * np.sin(tt), color="0.25", lw=0.75, zorder=4)
+    ax2.plot(4147.0 * np.cos(tt), 4147.0 * np.sin(tt), color="0.50", lw=0.42, ls=":", alpha=0.65, zorder=4)
     ax2.plot(1221.5 * np.cos(tt), 1221.5 * np.sin(tt), color="0.45", lw=0.50, ls="--", zorder=4)
     ax2.plot(R_E * np.cos(tt), R_E * np.sin(tt), color="0.15", lw=0.90, zorder=5)
 
-    halo_gc = [pe.withStroke(linewidth=1.5, foreground="white", alpha=0.82)]
+    halo_gc = [pe.withStroke(linewidth=1.5, foreground="white", alpha=0.86)]
     ax2.text(0.0, 0.0, "Inner\ncore", ha="center", va="center", fontsize=5.7, color="0.25", zorder=6)
     ax2.text(0.0, 2320.0, "Outer core", ha="center", va="center", fontsize=5.7, color="0.30", zorder=6)
-    ax2.text(5100.0, 350.0, "Tuzo", ha="center", va="center", fontsize=6.4, fontweight="bold",
-             color="#7f0000", path_effects=halo_gc, zorder=7)
-    ax2.text(-4850.0, 250.0, "Jason", ha="center", va="center", fontsize=6.4, fontweight="bold",
-             color="#7f0000", path_effects=halo_gc, zorder=7)
+
+    # Accurate callouts pointing directly to the 667 km basal LLSVPs (Tuzo right, Jason lower-left) and Hawaii plume (upper-left)
+    ax2.annotate("Tuzo", xy=(3840.0, 120.0), xytext=(5320.0, 960.0),
+                 ha="center", va="center", fontsize=6.3, fontweight="bold", color="#7f0000",
+                 path_effects=halo_gc,
+                 arrowprops=dict(arrowstyle="-|>,head_length=0.35,head_width=0.18", color="#7f0000", lw=0.75),
+                 zorder=9)
+    th_j = np.deg2rad(212.0)
+    ax2.annotate("Jason", xy=(3820.0 * np.cos(th_j), 3820.0 * np.sin(th_j)),
+                 xytext=(5580.0 * np.cos(th_j), 5580.0 * np.sin(th_j)),
+                 ha="center", va="center", fontsize=6.3, fontweight="bold", color="#7f0000",
+                 path_effects=halo_gc,
+                 arrowprops=dict(arrowstyle="-|>,head_length=0.35,head_width=0.18", color="#7f0000", lw=0.75),
+                 zorder=9)
+    ang_haw = float(np.arctan2(np.dot(u2, e2), np.dot(u2, e1)))
+    ax2.annotate("Hawaii\nplume", xy=(5050.0 * np.cos(ang_haw), 5050.0 * np.sin(ang_haw)),
+                 xytext=(-3550.0, 3450.0),
+                 ha="center", va="center", fontsize=5.8, fontweight="bold", color="#023e8a",
+                 path_effects=halo_gc,
+                 arrowprops=dict(arrowstyle="-|>,head_length=0.35,head_width=0.18", color="#023e8a", lw=0.75),
+                 zorder=9)
 
     # Detector symbol and atmospheric shell enlarged for legibility.
     ang_det = 0.96
@@ -215,18 +228,12 @@ def make_fig1():
              color="#1d4ed8", fontweight="bold", zorder=9)
     ax2.text(x_chord + 820.0, -2850.0, r"grazing $\nu$", fontsize=5.5, color="0.15", rotation=90,
              ha="center", va="center", path_effects=halo_gc, zorder=8)
-    ang_a = np.deg2rad(132)
+    ang_a = np.deg2rad(124)
     ax2.text((R_ATM + 380) * np.cos(ang_a), (R_ATM + 380) * np.sin(ang_a), "atm.",
              fontsize=5.2, color="#2563eb", ha="right", va="bottom", style="italic", zorder=8)
-    # Mark A (Tuzo side, theta=0), A' (antipode, theta=pi), and Hawaii on the great-circle rim
-    ax2.text(R_ATM + 420.0, 0.0, "A", fontsize=6.4, fontweight="bold", color="#0f766e",
-             ha="left", va="center", zorder=9)
-    ax2.text(-(R_ATM + 420.0), 0.0, "A'", fontsize=6.4, fontweight="bold", color="#0f766e",
-             ha="right", va="center", zorder=9)
-    ang_haw = float(np.arctan2(np.dot(u2, e2), np.dot(u2, e1)))
     ax2.plot([R_E * np.cos(ang_haw)], [R_E * np.sin(ang_haw)], marker="^", ms=4.2,
              mfc="#0077b6", mec="white", mew=0.45, zorder=9)
-    ax2.text((R_ATM + 420.0) * np.cos(ang_haw) - 180.0, (R_ATM + 420.0) * np.sin(ang_haw) + 220.0,
+    ax2.text((R_ATM + 380.0) * np.cos(ang_haw) - 120.0, (R_ATM + 380.0) * np.sin(ang_haw) + 180.0,
              "Hawaii", fontsize=5.6, fontweight="bold", color="#023e8a", ha="right", va="bottom", zorder=9)
 
     ax2.set_aspect("equal")
