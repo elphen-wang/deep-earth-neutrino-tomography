@@ -202,44 +202,38 @@ def make_fig3():
     if not np.array_equal([lat[i], lon[j]], rm["global_llsvp_coords"]):
         raise ValueError("Global grid peak and roadmap disagree")
 
-    etopo = np.load(DATA / "etopo1_1deg.npz")
-    elev = etopo["elevation_m"]
-    outside_depth = ~((elev >= -4500.0) & (elev <= -2500.0))
-
-    fig, axes = plt.subplots(1, 2, figsize=(7.15, 3.25), subplot_kw={"projection": "mollweide"})
-    fig.subplots_adjust(left=.04, right=.97, top=.90, bottom=.37, wspace=.08)
+    fig, axes = plt.subplots(1, 2, figsize=(7.15, 3.15), subplot_kw={"projection": "mollweide"})
+    fig.subplots_adjust(left=.04, right=.97, top=.90, bottom=.36, wspace=.08)
     titles = ["(a) Joint LLSVP test (SEMUCB-WM1)", "(b) Combined 13-plume template"]
     lon_wrap = np.r_[lon, 180.]
     lon_rad = np.deg2rad(lon_wrap)
     lat_rad = np.deg2rad(lat)
-    out_wrap = np.c_[outside_depth, outside_depth[:, 0]].astype(float)
     continents_rad = [np.deg2rad(seg) for seg in CONTINENTS]
 
     for idx_ax, (ax, field, title, cmap) in enumerate(zip(axes, [ll, pl], titles, ["inferno", "magma"])):
         log = np.log10(field)
         im = ax.pcolormesh(lon_rad, lat_rad, np.c_[log, log[:, 0]], shading="nearest",
                            cmap=cmap, rasterized=True)
-        # Subtle veil over regions outside the ETOPO1 2.5-4.5 km ocean window (land, shelves, trenches)
-        ax.pcolormesh(lon_rad, lat_rad, np.ma.masked_where(out_wrap < 0.5, out_wrap),
-                      shading="nearest", cmap=matplotlib.colors.ListedColormap(["#0f172a"]),
-                      alpha=0.28, rasterized=True, zorder=2)
-        ax.add_collection(LineCollection(continents_rad, colors="white", linewidths=0.28,
-                                         alpha=0.72, joinstyle="round", zorder=3))
+        ax.add_collection(LineCollection(continents_rad, colors="white", linewidths=0.30,
+                                         alpha=0.75, joinstyle="round", zorder=3))
         ax.set_xticks(np.deg2rad([-120, -60, 0, 60, 120]))
-        ax.set_xticklabels([r"$-120^\circ$", r"$-60^\circ$", r"$0^\circ$", r"$60^\circ$", r"$120^\circ$"], fontsize=6.0)
+        ax.set_xticklabels([])
         ax.set_yticks(np.deg2rad([-60, -30, 0, 30, 60]))
         ax.set_yticklabels([r"$-60^\circ$", r"$-30^\circ$", r"$0^\circ$", r"$30^\circ$", r"$60^\circ$"] if idx_ax == 0 else [], fontsize=6.0)
         ax.grid(color="white", alpha=0.22, lw=0.35, ls=":")
         ax.set_title(title, loc="left", fontsize=8.0, fontweight="bold", pad=6)
-        cax = ax.inset_axes([0.04, -.26, 0.92, .07])
+        cax = ax.inset_axes([0.04, -.25, 0.92, .07])
         cb = fig.colorbar(im, cax=cax, orientation="horizontal")
         cb.ax.tick_params(labelsize=6.3, pad=1.4)
         cb.set_label(r"$\log_{10}[\Delta\chi^2/(\mathrm{Mt}\,\mathrm{yr})]$", fontsize=6.9, labelpad=1.2)
         if idx_ax == 0:
-            # Add equivalent 30-yr target mass ticks along top of Panel (a) colorbar
+            # Add equivalent 30-yr target mass ticks along top of Panel (a) colorbar without covering the gradient
             c_top = cax.twiny()
+            c_top.patch.set_visible(False)
+            for sp in c_top.spines.values():
+                sp.set_visible(False)
             c_top.set_xlim(cax.get_xlim())
-            m_ticks_gt = [20.0, 10.0, 6.3]
+            m_ticks_gt = [20.0, 10.0, 6.5]
             c2 = rm["thresholds_3sigma"]["2"]
             t_pos = [np.log10(c2 / (m * 30e3)) for m in m_ticks_gt]
             c_top.set_xticks(t_pos)
@@ -250,7 +244,7 @@ def make_fig3():
     handles = []
     for name, key, color in [("Indian Ocean", "llsvp", "#ffd166"), ("Pacific", "pacific", "#63caff")]:
         loc = rm[f"best_{key}_coords"]
-        star, = a.plot(np.deg2rad(loc[1]), np.deg2rad(loc[0]), marker="*", ls="none", ms=7.8,
+        star, = a.plot(np.deg2rad(loc[1]), np.deg2rad(loc[0]), marker="*", ls="none", ms=7.2,
                        mfc=color, mec="black", mew=.55, label=f"{name} ({coords(loc)})", zorder=9)
         handles.append(star)
     # Threshold the raw samples first. Close the periodic seam before tracing boundaries.
@@ -266,10 +260,7 @@ def make_fig3():
                       linewidths=width, linestyles=style, zorder=5)
         handles.append(Line2D([], [], color="#545454" if color == "white" else color,
                               lw=1.3, ls=style, label=label))
-    from matplotlib.patches import Patch
-    handles.append(Patch(facecolor="#0f172a", edgecolor="0.4", alpha=0.35, lw=0.4,
-                         label="Outside 2.5–4.5 km depth"))
-    kw = dict(loc="upper center", bbox_to_anchor=(.5, -.48), frameon=False, fontsize=5.8,
+    kw = dict(loc="upper center", bbox_to_anchor=(.5, -.47), frameon=False, fontsize=5.8,
               handlelength=1.4, columnspacing=.75, handletextpad=.32, ncol=2)
     a.legend(handles=handles, **kw)
     markers = []
