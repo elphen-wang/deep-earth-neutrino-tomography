@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate publication-grade direct-PDF PRL figures (Figs. 2, 3, 4) from the
-mainstream SEMUCB-WM1 (+ S40RTS cross-check) 3D Earth tomography outputs.
+"""Generate publication-grade direct-PDF PRL figures (Figs. 2, 3, 4, and S2) from
+the mainstream SEMUCB-WM1 (+ S40RTS cross-check) 3D Earth tomography outputs.
 """
 from __future__ import annotations
 
@@ -104,88 +104,99 @@ def make_fig2():
     ratios = [s40 / sem for s40, sem in zip(t_s40, t_sem)]
 
     fig = plt.figure(figsize=(7.15, 3.05))
-    gs = fig.add_gridspec(1, 3, width_ratios=[0.96, 0.30, 1.04], wspace=0.14)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.02, 0.34, 1.00], wspace=0.09)
     ax1 = fig.add_subplot(gs[0, 0])
     axr = fig.add_subplot(gs[0, 1], sharey=ax1)
-    ax2 = fig.add_subplot(gs[0, 2])
+    ax2 = fig.add_subplot(gs[0, 2], sharey=ax1)
 
     y = np.arange(len(rows))
     dy = 0.18
     ax1.axvspan(10, 30, color="#2d6a4f", alpha=0.18, zorder=0)
     ax1.axvline(10, color="#2d6a4f", lw=0.75, ls="--", zorder=1)
     ax1.axvline(30, color="#2d6a4f", lw=0.75, ls="--", zorder=1)
-    ax1.text(17.5, 4.4, "10–30 yr", color="#1b4332", fontsize=5.6, ha="center", va="center", rotation=90, fontweight="bold",
+    ax1.text(17.5, 4.5, "10–30 yr", color="#1b4332", fontsize=5.6, ha="center", va="center", rotation=90, fontweight="bold",
              bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="#2d6a4f", lw=0.4, alpha=0.92), zorder=8)
 
     for yi, tl, tp in zip(y, t_llsvp, t_plume):
         ax1.hlines(yi - dy, 5.0, tl, color="#1b4965", lw=1.35, alpha=0.48, zorder=2)
         ax1.hlines(yi + dy, 5.0, tp, color="#c8553d", lw=1.35, alpha=0.48, zorder=2)
-    ax1.scatter(t_llsvp, y - dy, marker="s", s=21, color="#1b4965", edgecolors="white", linewidths=0.4,
+    ax1.scatter(t_llsvp, y - dy, marker="s", s=20, color="#1b4965", edgecolors="white", linewidths=0.4,
                 label=r"LLSVPs ($q=2$, 5-param.)", zorder=5)
-    ax1.scatter(t_plume, y + dy, marker="^", s=23, color="#c8553d", edgecolors="white", linewidths=0.4,
+    ax1.scatter(t_plume, y + dy, marker="^", s=22, color="#c8553d", edgecolors="white", linewidths=0.4,
                 label=r"3 plumes ($q=3$, 5-param.)", zorder=5)
 
     for yi, tl, tp in zip(y, t_llsvp, t_plume):
-        ax1.text(tl * 1.9, yi - dy, f"{tl:.1e}".replace("e+0", "e").replace("e+", "e"),
-                 va="center", ha="left", fontsize=5.4, color="#1b4965")
-        ax1.text(tp * 1.7, yi + dy, f"{tp:.1e}".replace("e+0", "e").replace("e+", "e"),
-                 va="center", ha="left", fontsize=5.4, color="#9e2a2b")
+        ax1.text(tl * 1.8, yi - dy, f"{tl:.1e}".replace("e+0", "e").replace("e+", "e"),
+                 va="center", ha="left", fontsize=5.3, color="#1b4965")
+        ax1.text(tp * 1.6, yi + dy, f"{tp:.1e}".replace("e+0", "e").replace("e+", "e"),
+                 va="center", ha="left", fontsize=5.3, color="#9e2a2b")
 
-    ax1.axhline(0.5, color="0.55", lw=0.6, ls=":")
+    ax1.axhline(0.5, color="0.50", lw=0.65, ls=":")
     ax1.set_yticks(y)
     ax1.set_yticklabels(y_labels, fontsize=6.6)
     ax1.get_yticklabels()[0].set_fontweight("bold")
-    ax1.set_ylim(8.65, -1.45)
+    ax1.set_ylim(8.55, -0.55)
     ax1.set_xscale("log")
-    ax1.set_xlim(5, 2.2e13)
+    ax1.set_xlim(5, 2.5e13)
+    ax1.set_xticks([1e1, 1e4, 1e7, 1e10])
     ax1.set_xlabel(r"Asimov $3\sigma$ time $T_{3\sigma}$ [yr]", fontsize=7.6)
-    ax1.set_title(r"(a) $3\sigma$ threshold (NO)", loc="left", fontweight="bold", fontsize=8.0)
+    ax1.set_title(r"(a) $3\sigma$ threshold (NO)", loc="left", fontweight="bold", fontsize=8.0, pad=16)
     ax1.grid(axis="x", alpha=0.25, which="major")
-    ax1.legend(loc="upper center", ncol=1, frameon=False, fontsize=5.6, handlelength=0.9,
-               handletextpad=0.30, labelspacing=0.18, borderaxespad=0.15)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2, frameon=False,
+               fontsize=5.3, handlelength=0.85, handletextpad=0.25, columnspacing=0.5)
 
     # Panel (b): S40RTS / SEMUCB matched 2-param. ratio strip
     axr.axvline(1.0, color="0.35", lw=0.75, ls="--", zorder=1)
-    axr.axhline(0.5, color="0.55", lw=0.6, ls=":")
+    axr.axhline(0.5, color="0.50", lw=0.65, ls=":")
     for yi, rv in zip(y, ratios):
         axr.hlines(yi, 1.0, rv, color="#1d3557", lw=1.4, alpha=0.65, zorder=2)
     axr.scatter(ratios, y, marker="D", s=18, facecolors="#ffd166", edgecolors="#1b4965", linewidths=0.65, zorder=5)
     for yi, rv in zip(y, ratios):
         axr.text(rv + 0.055, yi, f"{rv:.2f}", va="center", ha="left", fontsize=5.4, color="#1b4965")
-    axr.set_xlim(0.70, max(ratios) + 0.55)
+    axr.set_xlim(0.80, max(ratios) + 0.48)
     axr.set_xticks([1.0, 1.5])
-    axr.set_xticklabels(["1.0", "1.5"], fontsize=6.4)
+    axr.set_xticklabels(["1.0", "1.5"], fontsize=6.5)
     axr.tick_params(axis="y", labelleft=False, length=0)
     axr.set_xlabel(r"$T_{\mathrm{S40}}/T_{\mathrm{SEM}}$", fontsize=7.3)
-    axr.set_title("(b) 2-param.", loc="left", fontweight="bold", fontsize=7.8)
+    axr.set_title("(b) 2-param.", loc="left", fontweight="bold", fontsize=7.8, pad=16)
     axr.grid(axis="x", alpha=0.22)
 
-    # Panel (c): Full-range single-template heatmap (no clipped cells)
-    mat = np.zeros((len(exps), len(structs)))
-    for i, e in enumerate(exps):
+    # Panel (c): Full-range heatmap aligned to all 9 rows (row 0 = 7-fac profiled/composite)
+    mat = np.full((len(rows), len(structs)), np.nan)
+    mat[0, 0] = np.log10(jnt["tuzo_marginal_q1"]["dchi2_yr"])
+    mat[0, 1] = np.log10(jnt["jason_marginal_q1"]["dchi2_yr"])
+    mat[0, 5] = np.log10(jnt["all13_plumes_q1"]["dchi2_yr"])
+    for i, e in enumerate(exps, start=1):
         for j, (skey, _) in enumerate(structs):
             mat[i, j] = np.log10(max(per[e]["single"][skey]["dchi2_yr"], 1e-12))
 
-    vmin_h = float(np.floor(mat.min() * 2.0) / 2.0)  # -10.5 -> zero clipped cells
-    vmax_h = float(np.ceil(mat.max()))
-    im = ax2.imshow(mat, cmap="viridis", aspect="auto", vmin=vmin_h, vmax=vmax_h)
-    for i in range(len(exps)):
+    vmin_h = float(np.floor(np.nanmin(mat) * 2.0) / 2.0)  # -10.5 -> zero clipped cells
+    vmax_h = float(np.ceil(np.nanmax(mat)))
+    cmap_h = plt.cm.viridis.copy()
+    cmap_h.set_bad(color="#f1f3f5")
+    im = ax2.imshow(mat, cmap=cmap_h, aspect="auto", vmin=vmin_h, vmax=vmax_h,
+                    extent=[-0.5, len(structs) - 0.5, len(rows) - 0.5, -0.5])
+    for i in range(len(rows)):
         for j in range(len(structs)):
             val = mat[i, j]
-            txt_col = "black" if im.norm(val) > 0.54 else "white"
-            ax2.text(j, i, f"{val:.1f}", ha="center", va="center", fontsize=5.7, color=txt_col)
+            if np.isnan(val):
+                ax2.text(j, i, "—", ha="center", va="center", fontsize=6.0, color="0.45")
+            else:
+                txt_col = "black" if im.norm(val) > 0.54 else "white"
+                ax2.text(j, i, f"{val:.1f}", ha="center", va="center", fontsize=5.6,
+                         fontweight="bold" if i == 0 else "normal", color=txt_col)
+    ax2.axhline(0.5, color="white", lw=1.4, ls="-")
     ax2.axvline(1.5, color="white", lw=1.1, ls="--")
     ax2.axvline(4.5, color="white", lw=1.8, ls="-")
     ax2.set_xticks(range(len(structs)))
-    ax2.set_xticklabels([s[1] for s in structs], fontsize=5.0)
-    ax2.set_yticks(range(len(exps)))
-    ax2.set_yticklabels([exp_labels[e] for e in exps], fontsize=6.2)
-    ax2.set_title(r"(c) Single-template $\log_{10}(\Delta\chi^2/\mathrm{yr})$", loc="left", fontweight="bold", fontsize=8.0)
-    cb = fig.colorbar(im, ax=ax2, fraction=0.048, pad=0.03)
-    cb.ax.tick_params(labelsize=6.3)
+    ax2.set_xticklabels([s[1] for s in structs], fontsize=5.1)
+    ax2.tick_params(axis="y", labelleft=False, length=0)
+    ax2.set_title(r"(c) Single-template $\log_{10}(\Delta\chi^2/\mathrm{yr})$", loc="left", fontweight="bold", fontsize=8.0, pad=16)
+    cb = fig.colorbar(im, ax=ax2, fraction=0.052, pad=0.03)
+    cb.ax.tick_params(labelsize=6.2)
     cb.set_label(r"$\log_{10}(\Delta\chi^2/\mathrm{yr})$", fontsize=7.0)
 
-    fig.subplots_adjust(left=0.14, right=0.95, top=0.90, bottom=0.17)
+    fig.subplots_adjust(left=0.14, right=0.94, top=0.86, bottom=0.18)
     save(fig, "fig2_current_facilities")
 
 
@@ -308,72 +319,157 @@ def make_fig3():
 
 
 def make_fig4():
-    d = roadmap()
+    rm = roadmap()
     rc = json.loads((OUT / "referee_checks.json").read_text())
-    s1 = rc["suite1_radial_and_lateral"]["candidate_sites_DW_M30_Gt"]
+    arch = rm["archetypes"]
     s2 = rc["suite2_ordering_and_cid"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 3.20), gridspec_kw={"width_ratios": [1.05, 1.15]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 3.15), gridspec_kw={"width_ratios": [1.0, 1.18]})
 
-    # --- Panel (a): 30-yr 3sigma Target Mass comparing Siting, CID, NO vs IO, and +Basal Radial Shell ---
+    # --- Panel (a): Siting & detector leverage staircase relative to ORCA-class at ORCA (NO) ---
+    configs = [
+        ("ORCA-class at ORCA\n2 GeV, 27.5/30%, 7.5°, ε=0.80", "ORCA_class_at_ORCA"),
+        ("ORCA-class, Somali\n9°N, 52°E, ε=0.80", "ORCA_class_at_OptSite"),
+        ("Dense ice at South Pole\n1 GeV, 12%, 5°, ε=0.80", "NextGen_Ice_at_SouthPole"),
+        ("Dense water at ORCA\n1 GeV, 12%, 5°, ε=0.80", "NextGen_Water_at_ORCA"),
+        ("Dense water, S. Pacific\n58°S, 171°W, ε=0.80", "NextGen_Water_at_SWPac"),
+        ("Dense water, Somali\n9°N, 52°E, ε=0.80", "NextGen_Water_at_OptSite"),
+        ("High-res. CID, Somali\n1 GeV, 10%, 2°, ε=0.80", "HighRes_CID_eff80_OptSite"),
+        ("High-res. CID, Somali\n1 GeV, 10%, 2°, ε=0.85", "HighRes_CID_at_OptSite"),
+        ("Perfect in bins, CID\nSomali, 0.3 GeV, ε=1", "Ideal_0res_CID_at_OptSite"),
+    ]
+    base = arch["ORCA_class_at_ORCA"]["dchi2_Mt_yr"]["llsvp_group"]
+    gains = [arch[k]["dchi2_Mt_yr"]["llsvp_group"] / base for _, k in configs]
+    bar_cols = ["#6c757d", "#4ea8de", "#64b6ac", "#3a86a8", "#2a9d8f", "#1d3557", "#0096c7", "#023e8a", "#e9ecef"]
+    y = np.arange(len(configs))
+    ax1.axvline(1.0, color="0.4", lw=0.8, ls="--", zorder=1)
+    for yi, g, fc in zip(y, gains, bar_cols):
+        is_floor = (yi == len(configs) - 1)
+        ax1.barh(yi, g, height=0.64, color=fc, edgecolor="#343a40" if is_floor else "none",
+                 linewidth=0.9 if is_floor else 0.0, linestyle="--" if is_floor else "-", zorder=3)
+    for sep in [1.5, 5.5, 7.5]:
+        ax1.axhline(sep, color="0.78", lw=0.55, ls=":", zorder=1)
+    for yi, g in zip(y, gains):
+        ax1.text(g + 0.025 * max(gains), yi, f"{g:.1f}×", va="center", ha="left",
+                 fontsize=6.1, fontweight="bold", color="0.15")
+    ax1.set_yticks(y)
+    ax1.set_yticklabels([c[0] for c in configs], fontsize=5.8)
+    ax1.invert_yaxis()
+    ax1.set_xlim(0, max(gains) * 1.24)
+    ax1.set_xlabel(r"LLSVP info. gain vs ORCA-class at ORCA")
+    ax1.set_title("(a) Siting & detector leverage (NO)", loc="left", fontweight="bold", fontsize=8.0)
+    ax1.grid(axis="x", alpha=0.25)
+
+    # --- Panel (b): Decluttered Mass & Exposure Roadmap (with IO, plumes, and dual-site opt.) ---
+    M = np.logspace(0.4, 4.3, 200)
+    m_orca = arch["ORCA_class_at_ORCA"]["Mton_yr_3sigma"]["llsvp_q2"]
+    m_next = arch["NextGen_Water_at_OptSite"]["Mton_yr_3sigma"]["llsvp_q2"]
+    m_next_io = s2["PDG2016_IO"]["DW_noCID"] * 30e3
+    m_hcid = arch["HighRes_CID_at_OptSite"]["Mton_yr_3sigma"]["llsvp_q2"]
+    m_ideal = arch["Ideal_0res_CID_at_OptSite"]["Mton_yr_3sigma"]["llsvp_q2"]
+    m_pl13 = arch["HighRes_CID_at_13Plume"]["Mton_yr_3sigma"]["all13_plumes_q1"]
+    m_pl1 = arch["HighRes_CID_at_PlumeOpt"]["Mton_yr_3sigma"]["best_plume_q1"]
+
+    ax2.axhspan(10, 30, color="#2d6a4f", alpha=0.17, zorder=0)
+    ax2.axhline(10, color="#2d6a4f", lw=0.75, ls="--", zorder=1)
+    ax2.axhline(30, color="#2d6a4f", lw=0.75, ls="--", zorder=1)
+    ax2.text(13.0, 17.0, "10–30 yr", color="#1b4332", fontsize=5.8, fontweight="bold", va="center",
+             bbox=dict(boxstyle="round,pad=0.10", fc="#eef6f1", ec="none", alpha=0.88), zorder=5)
+
+    ax2.axvline(6.98, color="0.45", lw=0.75, ls=":", zorder=1)
+    ax2.text(8.2, 2.1, "ORCA\n(6.98 Mt)", color="0.28", fontsize=5.2, ha="left", va="bottom")
+    ax2.axvline(1000.0, color="0.45", lw=0.75, ls=":", zorder=1)
+    ax2.text(860.0, 2.1, "1 Gton", color="0.22", fontsize=5.5, ha="right", va="bottom")
+
+    ax2.fill_between(M, (m_hcid / 16.0) / M, m_hcid / M, color="#0b7285", alpha=0.13, zorder=2)
+
+    ax2.loglog(M, m_next_io / M, color="#e63946", lw=1.25, ls=":", label="Dense water, Somali (IO, +0.5%)", zorder=3)
+    ax2.loglog(M, m_orca / M, color="#6c757d", lw=1.05, ls="--", label="ORCA-class @ Med. (NO, +0.5%)", zorder=3)
+    ax2.loglog(M, m_next / M, color="#1d3557", lw=1.65, ls="-", label="Dense water, Somali (NO, +0.5%)", zorder=4)
+    ax2.loglog(M, m_hcid / M, color="#0b7285", lw=1.65, ls="-", label="High-res. CID, Somali (NO, +0.5%→+2%)", zorder=4)
+    ax2.loglog(M, (m_hcid / 16.0) / M, color="#0b7285", lw=0.85, ls="--", zorder=3)
+    ax2.loglog(M, m_ideal / M, color="#343a40", lw=1.0, ls=":", label="Perfect in bins, CID (NO, +0.5%)", zorder=3)
+    ax2.loglog(M, m_pl13 / M, color="#c8553d", lw=1.30, ls="-.", label="13-plume composite, CID (q=1)", zorder=3)
+    ax2.loglog(M, m_pl1 / M, color="#e76f51", lw=1.05, ls=(0, (3, 1.5, 1, 1.5)), label="Best single plume, CID (q=1)", zorder=3)
+
+    m_opt = rc["suite6_audits"]["dual_site_Somali_SPac_optimal"]["M30_both_opt_Gt"] * 1e3
+    ax2.scatter([m_opt], [30.0], marker="*", s=65, facecolors="#ffd166", edgecolors="black", linewidths=0.55,
+                label="Opt. dual-site both 3σ (10.6 Gt)", zorder=8)
+    ax2.annotate("Dual opt.\n10.6 Gt", xy=(m_opt, 30.0), xytext=(3.6e3, 3.0),
+                 fontsize=5.2, fontweight="bold", color="#1d3557", ha="center", va="bottom",
+                 arrowprops=dict(arrowstyle="-|>,head_length=0.3,head_width=0.15", color="#1d3557", lw=0.65), zorder=9)
+
+    ax2.set_xlim(2.5, 2.0e4)
+    ax2.set_ylim(1.7, 5.0e6)
+    ax2.set_xticks([10, 100, 1000, 10000])
+    ax2.set_yticks([10, 1e2, 1e3, 1e4, 1e5, 1e6])
+    ax2.set_xlabel(r"Target mass before efficiency $M$ [Mt]")
+    ax2.set_ylabel(r"Asimov $3\sigma$ time $T_{3\sigma}$ [yr]")
+    ax2.set_title("(b) Mass & exposure roadmap", loc="left", fontweight="bold", fontsize=8.0)
+    ax2.grid(alpha=0.25, which="major")
+    ax2.legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor="0.82",
+               fontsize=5.1, borderpad=0.26, labelspacing=0.22)
+
+    plt.tight_layout(w_pad=1.2)
+    save(fig, "fig4_detector_roadmap")
+
+
+def make_figS2():
+    rm = roadmap()
+    rc = json.loads((OUT / "referee_checks.json").read_text())
+    s2 = rc["suite2_ordering_and_cid"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 3.15), gridspec_kw={"width_ratios": [1.02, 1.12]})
+
+    # --- Panel (a): Decluttered 30-yr 3sigma Target Mass comparing NO vs IO & Matched CID ---
     rows_a = [
-        ("ORCA-class\n(Mediterranean)", 31.6, None, None),
-        ("Dense ice\n(South Pole)", 10.9, None, None),
-        ("Dense water\n(S. Pacific, 58°S 171°W)", 7.86, None, s1["SPac_58S_171W"]["plus_basal_shell"]),
-        ("Dense water\n(Somali, no CID)", s2["PDG2016_NO"]["DW_noCID"], s2["PDG2016_IO"]["DW_noCID"], s1["Somali_9N_52E"]["plus_basal_shell"]),
-        ("Dense water + μ-CID\n(Somali, matched)", s2["PDG2016_NO"]["DW_muCID"], s2["PDG2016_IO"]["DW_muCID"], None),
-        ("Dense water + full CID\n(Somali, matched)", s2["PDG2016_NO"]["DW_fullCID"], s2["PDG2016_IO"]["DW_fullCID"], None),
-        ("High-res. + full CID\n(Somali, 10%, 2°, 85%)", s2["PDG2016_NO"]["HR_fullCID"], s2["PDG2016_IO"]["HR_fullCID"], None),
-        ("Perfect in bins, CID\n(Somali, 0.3 GeV, ε=1)", 1.16, None, None),
+        ("ORCA-class (Med.)", 31.6, None),
+        ("Dense ice (S. Pole)", 10.9, None),
+        ("Dense water (S. Pacific)", 7.86, None),
+        ("Dense water (Somali)", s2["PDG2016_NO"]["DW_noCID"], s2["PDG2016_IO"]["DW_noCID"]),
+        ("Dense water + μ-CID", s2["PDG2016_NO"]["DW_muCID"], s2["PDG2016_IO"]["DW_muCID"]),
+        ("Dense water + full CID", s2["PDG2016_NO"]["DW_fullCID"], s2["PDG2016_IO"]["DW_fullCID"]),
+        ("High-res. + full CID", s2["PDG2016_NO"]["HR_fullCID"], s2["PDG2016_IO"]["HR_fullCID"]),
+        ("Perfect in bins, CID", 1.16, None),
     ]
     y = np.arange(len(rows_a))
     ax1.axvline(1.0, color="0.55", lw=0.7, ls=":", zorder=1)
     for sep in [2.5, 5.5, 6.5]:
         ax1.axhline(sep, color="0.80", lw=0.55, ls=":", zorder=1)
 
-    for yi, (_, m_no, m_io, m_rad) in enumerate(rows_a):
-        if m_io is not None:
-            ax1.hlines(yi, m_no, m_io, color="#6c757d", lw=1.6, alpha=0.65, zorder=2)
-        if m_rad is not None and m_io is None:
-            ax1.hlines(yi, m_no, m_rad, color="#2a9d8f", lw=1.3, ls="--", alpha=0.75, zorder=2)
+    for yi, (_, m_no, m_io) in enumerate(rows_a):
         is_floor = (yi == len(rows_a) - 1)
-        ax1.scatter([m_no], [yi], marker="o", s=30,
-                    facecolors="white" if is_floor else "#1d3557",
-                    edgecolors="#1d3557", linewidths=1.1 if is_floor else 0.6, zorder=5)
         if m_io is not None:
+            ax1.hlines(yi, m_no, m_io, color="#6c757d", lw=1.7, alpha=0.65, zorder=2)
             ax1.scatter([m_io], [yi], marker="D", s=26, facecolors="#e63946", edgecolors="white", linewidths=0.5, zorder=6)
-            ax1.text(m_io * 1.14, yi, f"{m_io:.1f}", va="center", ha="left", fontsize=5.5, color="#b5172a", fontweight="bold")
-        if m_rad is not None:
-            ax1.scatter([m_rad], [yi], marker="^", s=26, facecolors="#2a9d8f", edgecolors="white", linewidths=0.5, zorder=6)
-        # Value label for NO point
-        if m_io is not None:
-            ax1.text(m_no * 0.87, yi, f"{m_no:.2f}", va="center", ha="right", fontsize=5.5, color="#1d3557", fontweight="bold")
+            ax1.text(m_io * 1.15, yi, f"{m_no:.2f}→{m_io:.1f}", va="center", ha="left",
+                     fontsize=5.5, color="#1d3557", fontweight="bold")
         else:
-            ax1.text((m_rad if m_rad else m_no) * 1.14, yi, f"{m_no:.2f}" if not m_rad else f"{m_no:.2f} / {m_rad:.1f}",
-                     va="center", ha="left", fontsize=5.5, color="#1d3557", fontweight="bold")
+            ax1.text(m_no * 1.15, yi, f"{m_no:.2f}", va="center", ha="left",
+                     fontsize=5.5, color="#1d3557", fontweight="bold")
+        ax1.scatter([m_no], [yi], marker="o", s=30, facecolors="white" if is_floor else "#1d3557",
+                    edgecolors="#1d3557", linewidths=1.1 if is_floor else 0.6, zorder=5)
 
     leg_a = [
-        Line2D([], [], marker="o", ls="none", ms=5.0, mfc="#1d3557", mec="#1d3557", label="NO (baseline)"),
-        Line2D([], [], marker="D", ls="none", ms=4.8, mfc="#e63946", mec="white", label="IO (baseline)"),
-        Line2D([], [], marker="^", ls="none", ms=5.0, mfc="#2a9d8f", mec="white", label="NO + free radial shell"),
+        Line2D([], [], marker="o", ls="none", ms=5.0, mfc="#1d3557", mec="#1d3557", label="Normal ordering (NO)"),
+        Line2D([], [], marker="D", ls="none", ms=4.8, mfc="#e63946", mec="white", label="Inverted ordering (IO)"),
     ]
     ax1.set_yticks(y)
-    ax1.set_yticklabels([r[0] for r in rows_a], fontsize=5.8)
+    ax1.set_yticklabels([r[0] for r in rows_a], fontsize=6.0)
     ax1.invert_yaxis()
     ax1.set_xscale("log")
-    ax1.set_xlim(0.72, 72.0)
+    ax1.set_xlim(0.75, 115.0)
     ax1.set_xticks([1, 2, 5, 10, 20, 50])
     ax1.set_xticklabels(["1", "2", "5", "10", "20", "50"])
     ax1.set_xlabel(r"30-yr $3\sigma$ target mass $M$ [Gt] (joint LLSVP)")
-    ax1.set_title("(a) Ordering, CID & 3D radial nuisance", loc="left", fontweight="bold", fontsize=8.0)
+    ax1.set_title("(a) 30-yr 3σ mass: NO vs IO & matched CID", loc="left", fontweight="bold", fontsize=8.0)
     ax1.grid(axis="x", alpha=0.25, which="major")
-    ax1.legend(handles=leg_a, loc="lower right", frameon=True, framealpha=0.94, edgecolor="0.82",
-               fontsize=5.4, handletextpad=0.3, borderpad=0.25)
+    ax1.legend(handles=leg_a, loc="lower right", frameon=True, framealpha=0.94, edgecolor="0.82", fontsize=5.5)
 
     # --- Panel (b): Dual-site mass allocation curve (Indian Ocean + South Pacific) ---
-    F_som = np.array(d["special_sites"]["Deep_IO_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
-    F_pac = np.array(d["special_sites"]["Pacific_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
-    c1, c2 = 9.0, d["thresholds_3sigma"]["2"]
+    F_som = np.array(rm["special_sites"]["Deep_IO_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
+    F_pac = np.array(rm["special_sites"]["Pacific_LLSVP_Peak"]["nextgen_mid"]["F_matrix"])[:5, :5]
+    c1, c2 = 9.0, rm["thresholds_3sigma"]["2"]
     xs = np.linspace(0.0, 1.0, 501)
     m_j, m_t, m_ja = [], [], []
     for x in xs:
@@ -391,42 +487,41 @@ def make_fig4():
     m_lb = rc["suite6_audits"]["single_site_dual_province_lower_bound"]["M30_Gt"]
 
     xp = xs * 100.0
-    ax2.axhspan(m_lb, 240.0, color="#f8f9fa", alpha=0.5, zorder=0)
+    ax2.axhspan(m_lb, 260.0, color="#fdecec", alpha=0.35, zorder=0)
     ax2.axhline(m_lb, color="#b5172a", lw=1.05, ls="--", zorder=2)
-    ax2.text(98.0, m_lb * 1.11, f"Any single screened site ≥ {m_lb:.2f} Gt (fixed nuis.)",
-             fontsize=5.3, color="#b5172a", ha="right", va="bottom", fontweight="bold")
+    ax2.text(98.0, m_lb * 1.12, f"Any single screened site ≥ {m_lb:.2f} Gt (fixed nuis.)",
+             fontsize=5.2, color="#b5172a", ha="right", va="bottom", fontweight="bold")
 
     ax2.semilogy(xp, m_t, color="#c8553d", lw=1.25, ls="-.", label=r"Tuzo alone ($q=1$, prof.)", zorder=3)
     ax2.semilogy(xp, m_ja, color="#0b7285", lw=1.25, ls=":", label=r"Jason alone ($q=1$, prof.)", zorder=3)
     ax2.semilogy(xp, m_both, color="#111827", lw=1.85, ls="-", label=r"Both individually ($\max[\mathrm{T,J}]$)", zorder=4)
     ax2.semilogy(xp, m_j, color="#1d3557", lw=1.35, ls="--", label=r"Joint null ($q=2$, prof.)", zorder=4)
 
-    # Highlight optimal split (41.9%, 10.63 Gt) and 50/50 split (12.18 Gt)
-    ax2.scatter([x_opt], [m_opt], marker="*", s=72, facecolors="#ffd166", edgecolors="black", linewidths=0.6, zorder=7)
+    ax2.scatter([x_opt], [m_opt], marker="*", s=74, facecolors="#ffd166", edgecolors="black", linewidths=0.6, zorder=7)
     ax2.annotate(f"Opt. {x_opt:.0f}/{100-x_opt:.0f}\n({m_opt:.2f} Gt)",
-                 xy=(x_opt, m_opt), xytext=(x_opt - 28.0, m_opt * 0.44),
-                 fontsize=5.5, fontweight="bold", color="#111827", ha="center", va="top",
+                 xy=(x_opt, m_opt), xytext=(22.0, 5.1),
+                 fontsize=5.5, fontweight="bold", color="#111827", ha="center", va="center",
                  arrowprops=dict(arrowstyle="-|>,head_length=0.32,head_width=0.16", color="#111827", lw=0.7), zorder=8)
     ax2.scatter([50.0], [m_both[250]], marker="D", s=24, facecolors="white", edgecolors="#111827", linewidths=0.9, zorder=7)
-    ax2.annotate(f"50/50\n({m_both[250]:.2f} Gt)",
-                 xy=(50.0, m_both[250]), xytext=(68.0, m_both[250] * 2.15),
-                 fontsize=5.4, color="#111827", ha="center", va="bottom",
+    ax2.annotate(f"50/50 ({m_both[250]:.2f} Gt)",
+                 xy=(50.0, m_both[250]), xytext=(76.0, 9.6),
+                 fontsize=5.3, color="#111827", ha="center", va="center",
                  arrowprops=dict(arrowstyle="-|>,head_length=0.30,head_width=0.15", color="0.35", lw=0.65), zorder=8)
 
     ax2.set_xlim(0, 100)
-    ax2.set_ylim(3.8, 240.0)
+    ax2.set_ylim(3.8, 260.0)
     ax2.set_xlabel("Indian Ocean mass share $x$ [%] (Pacific: $100\\%-x$)")
     ax2.set_ylabel(r"Total 30-yr $3\sigma$ mass $M$ [Gt] (Dense water, NO)")
     ax2.set_title("(b) Dual-site allocation (Somali + S. Pacific)", loc="left", fontweight="bold", fontsize=8.0)
     ax2.grid(alpha=0.25, which="major")
     ax2.legend(loc="upper center", frameon=True, framealpha=0.94, edgecolor="0.82",
-               fontsize=5.3, ncol=2, columnspacing=0.65, handlelength=1.4, borderpad=0.25)
+               fontsize=5.2, ncol=2, columnspacing=0.6, handlelength=1.4, borderpad=0.25)
 
-    plt.tight_layout(w_pad=0.9)
-    save(fig, "fig4_detector_roadmap")
+    plt.tight_layout(w_pad=1.0)
+    save(fig, "figS2_ordering_dualsite")
 
 
 if __name__ == "__main__":
-    plots = {"2": make_fig2, "3": make_fig3, "4": make_fig4}
+    plots = {"2": make_fig2, "3": make_fig3, "4": make_fig4, "S2": make_figS2}
     for number in sys.argv[1:] or plots:
         plots[number]()
