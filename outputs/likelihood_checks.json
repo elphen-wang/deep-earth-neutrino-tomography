@@ -1,0 +1,290 @@
+{
+  "ORCA": {
+    "tuzo": {
+      "single": {
+        "stat": 7.961237078848333e-05,
+        "min_mu_positive_data": 0.20402112225386917,
+        "invalid_bins": 0,
+        "gradient_norm": 3.603958302626578e-18,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 7.96123763817545e-05,
+        "min_mu_positive_data": 0.20401897708938893,
+        "invalid_bins": 0,
+        "gradient_norm": 1.1826370352128482e-18,
+        "converged": true
+      },
+      "relative": 7.025630210932832e-08
+    },
+    "jason": {
+      "single": {
+        "stat": 5.8385612353255465e-06,
+        "min_mu_positive_data": 0.2040211882726503,
+        "invalid_bins": 0,
+        "gradient_norm": 1.0021124278851932e-17,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 5.838598899580262e-06,
+        "min_mu_positive_data": 0.2040195097984764,
+        "invalid_bins": 0,
+        "gradient_norm": 1.5865929131426136e-18,
+        "converged": true
+      },
+      "relative": 6.450906349875218e-06
+    }
+  },
+  "Upgrade": {
+    "tuzo": {
+      "single": {
+        "stat": 3.7478877627195915e-05,
+        "min_mu_positive_data": 0.04341928861195469,
+        "invalid_bins": 0,
+        "gradient_norm": 1.1736669741149156e-18,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 3.747886288910293e-05,
+        "min_mu_positive_data": 0.04341929847664351,
+        "invalid_bins": 0,
+        "gradient_norm": 3.900832984347319e-19,
+        "converged": true
+      },
+      "relative": 3.932374637027891e-07
+    },
+    "jason": {
+      "single": {
+        "stat": 1.145045668833465e-05,
+        "min_mu_positive_data": 0.04341963027803567,
+        "invalid_bins": 0,
+        "gradient_norm": 5.311481536903443e-19,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 1.1450460624514235e-05,
+        "min_mu_positive_data": 0.04341955488749416,
+        "invalid_bins": 0,
+        "gradient_norm": 1.213305322501005e-18,
+        "converged": true
+      },
+      "relative": 3.437573137254901e-07
+    }
+  },
+  "ESSnuSB": {
+    "tuzo": {
+      "single": {
+        "stat": 5.709652403920387e-06,
+        "min_mu_positive_data": 0.013304781069800108,
+        "invalid_bins": 0,
+        "gradient_norm": 5.448687342824437e-19,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 5.709649790201329e-06,
+        "min_mu_positive_data": 0.013304680001973003,
+        "invalid_bins": 0,
+        "gradient_norm": 4.566009855729322e-19,
+        "converged": true
+      },
+      "relative": 4.577722196863476e-07
+    },
+    "jason": {
+      "single": {
+        "stat": 1.5912487812252692e-06,
+        "min_mu_positive_data": 0.01330478653111204,
+        "invalid_bins": 0,
+        "gradient_norm": 4.757436495281793e-19,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 1.5912421340011133e-06,
+        "min_mu_positive_data": 0.013304775971254948,
+        "invalid_bins": 0,
+        "gradient_norm": 7.419825630477362e-19,
+        "converged": true
+      },
+      "relative": 4.177380685144172e-06
+    }
+  },
+  "INO-ICAL": {
+    "tuzo": {
+      "single": {
+        "stat": 2.51864477338369e-06,
+        "min_mu_positive_data": 0.0008301735262876204,
+        "invalid_bins": 0,
+        "gradient_norm": 1.884559888417399e-20,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 2.5186390290655154e-06,
+        "min_mu_positive_data": 0.000830171268256944,
+        "invalid_bins": 0,
+        "gradient_norm": 2.3375452441843782e-20,
+        "converged": true
+      },
+      "relative": 2.280723084169267e-06
+    },
+    "jason": {
+      "single": {
+        "stat": 1.3577370585123582e-07,
+        "min_mu_positive_data": 0.0008301726049424272,
+        "invalid_bins": 0,
+        "gradient_norm": 1.9428082273200496e-14,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 1.3577349771839838e-07,
+        "min_mu_positive_data": 0.0008301728388780243,
+        "invalid_bins": 0,
+        "gradient_norm": 1.944640399671815e-14,
+        "converged": true
+      },
+      "relative": 1.5329415603559937e-06
+    }
+  },
+  "Hyper-K": {
+    "tuzo": {
+      "single": {
+        "stat": 8.309820544736516e-08,
+        "min_mu_positive_data": 0.0063642874475123385,
+        "invalid_bins": 0,
+        "gradient_norm": 3.6456603621581555e-15,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 8.309815546773235e-08,
+        "min_mu_positive_data": 0.006364280523115409,
+        "invalid_bins": 0,
+        "gradient_norm": 3.645602160038162e-15,
+        "converged": true
+      },
+      "relative": 6.014529747577768e-07
+    },
+    "jason": {
+      "single": {
+        "stat": 5.845024476526371e-07,
+        "min_mu_positive_data": 0.006364291733103393,
+        "invalid_bins": 0,
+        "gradient_norm": 8.900255328590483e-16,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 5.845023256508984e-07,
+        "min_mu_positive_data": 0.006364253291210727,
+        "invalid_bins": 0,
+        "gradient_norm": 8.900549681876657e-16,
+        "converged": true
+      },
+      "relative": 2.0872755057688153e-07
+    }
+  },
+  "DUNE": {
+    "tuzo": {
+      "single": {
+        "stat": 1.0590517830272028e-07,
+        "min_mu_positive_data": 0.0010624047955256626,
+        "invalid_bins": 0,
+        "gradient_norm": 2.5365744295704854e-16,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 1.059051925620787e-07,
+        "min_mu_positive_data": 0.0010624047159365436,
+        "invalid_bins": 0,
+        "gradient_norm": 2.536721019065883e-16,
+        "converged": true
+      },
+      "relative": 1.3464267500928884e-07
+    },
+    "jason": {
+      "single": {
+        "stat": 3.791021120228708e-07,
+        "min_mu_positive_data": 0.0010624047963888699,
+        "invalid_bins": 0,
+        "gradient_norm": 2.7517272759370464e-15,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 3.7910193702109074e-07,
+        "min_mu_positive_data": 0.0010623965682776265,
+        "invalid_bins": 0,
+        "gradient_norm": 2.75162121722679e-15,
+        "converged": true
+      },
+      "relative": 4.6162196221111174e-07
+    }
+  },
+  "Super-K": {
+    "tuzo": {
+      "single": {
+        "stat": 1.3675258136403054e-08,
+        "min_mu_positive_data": 0.0007657570206344273,
+        "invalid_bins": 0,
+        "gradient_norm": 8.639154005386176e-16,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 1.3675248297141631e-08,
+        "min_mu_positive_data": 0.0007657556786243312,
+        "invalid_bins": 0,
+        "gradient_norm": 8.639119997847543e-16,
+        "converged": true
+      },
+      "relative": 7.194941700205959e-07
+    },
+    "jason": {
+      "single": {
+        "stat": 8.148643400885572e-08,
+        "min_mu_positive_data": 0.0007657570340777209,
+        "invalid_bins": 0,
+        "gradient_norm": 3.524887847809415e-18,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 8.148641752377527e-08,
+        "min_mu_positive_data": 0.000765752416333205,
+        "invalid_bins": 0,
+        "gradient_norm": 3.526187509600707e-18,
+        "converged": true
+      },
+      "relative": 2.0230464103931922e-07
+    }
+  },
+  "DeepCore": {
+    "tuzo": {
+      "single": {
+        "stat": 3.930464993673925e-05,
+        "min_mu_positive_data": 0.23327704376524805,
+        "invalid_bins": 0,
+        "gradient_norm": 7.598883140726559e-19,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 3.930464102588793e-05,
+        "min_mu_positive_data": 0.23327716317448838,
+        "invalid_bins": 0,
+        "gradient_norm": 5.864814586117096e-19,
+        "converged": true
+      },
+      "relative": 2.2671244637173515e-07
+    },
+    "jason": {
+      "single": {
+        "stat": 1.3894237908338894e-05,
+        "min_mu_positive_data": 0.23328361950745874,
+        "invalid_bins": 0,
+        "gradient_norm": 7.323031478958679e-15,
+        "converged": true
+      },
+      "all_five": {
+        "stat": 1.3894236438844782e-05,
+        "min_mu_positive_data": 0.23328361951495688,
+        "invalid_bins": 0,
+        "gradient_norm": 7.302871028462594e-15,
+        "converged": true
+      },
+      "relative": 1.0576285491836757e-07
+    }
+  }
+}

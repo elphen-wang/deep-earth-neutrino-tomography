@@ -1,66 +1,77 @@
-# Deep-Earth neutrino tomography of LLSVPs and mantle plumes
+# Deep-Earth Neutrino Tomography of Mantle Provinces and Plumes
 
-Analysis and figure scripts for J. Wang, *Prospects and Detector Requirements for Neutrino Tomography of Deep Earth LLSVPs and Mantle Plumes* (2026).
+Standalone analysis and verification framework for:
 
-The calculation asks how much exposure an atmospheric neutrino detector would need to distinguish selected three-dimensional electron-density templates from a radial Earth model. It assumes a fixed electron fraction within each PREM layer. All quoted sensitivities are statistics-only Asimov projections under the specified detector assumptions.
+> J. Wang, *Limits on Resolving Mantle Provinces and Plumes with Atmospheric Neutrinos* (2026).
 
-## Quick start
+This repository contains the self-contained numerical pipeline, frozen derived grids, global network optimality certificates, statistical power diagnostics, and unit tests underlying the Letter and its Supplemental Material. (A Chinese version of the technical notes is also available in [README_zh.md](README_zh.md).)
 
-The five publication PDFs are in [figures/](figures/) and the analysis products in [results/](results/). On a fresh checkout `shasum -a 256 -c SHA256SUMS` verifies the archived inputs and outputs together. Regenerated files can differ at the byte level because of floating-point roundoff or PDF timestamps.
+## Quick Start (Replay from Frozen Derived Data)
 
-Run commands from the repository root. The numerical inputs are included. See [the input notes](data/README.md) for sources and processing assumptions. For input checks and figure generation, use Python 3.12 with the packages below.
-
-```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-make verify
-make figures
-```
-
-`make verify` checks SHA-256 hashes, quadrature normalization, geometric chord lengths, segment midpoints and the density and electron fraction of every sampled layer in the 16- and 32-node tables. `make figures` builds the density templates if needed and renders the PDFs in `figures/` using the saved analysis products in `results/`.
-
-## Numerical reproduction
-
-The propagation pipeline runs on Linux with a CUDA GPU, a compatible NVIDIA driver and toolkit, and CuPy. The global scan also uses a C++ compiler with OpenMP and GNU Make. Even the CPU worker uses PREM evolution tables initialized on the GPU. The reference environment used Python 3.12, NumPy 2.4.6, SciPy 1.18.0, CuPy 14.1.1 and CUDA 13.0. The scan holds layer evolution and prefix and suffix products on both host and device. Use a high-memory system.
-
-For a CUDA 13 installation with the toolkit already available, run
+Requirements: Python 3.11+ with `numpy` and `scipy` (verified with Python 3.12.13, NumPy 2.4.6, SciPy 1.18.0). Keep Python assertions enabled (do not pass `-O`).
 
 ```sh
-python -m pip install cupy-cuda13x==14.1.1
-make smoke
+python3 -B run.py
+python3 -B -m unittest discover -s validation -p 'test_*.py'
 ```
 
-For other CUDA versions use the [matching CuPy installation](https://docs.cupy.dev/en/stable/install.html). `make smoke` builds the OpenMP library, compares CPU and GPU information values at 9° N, 52° E and 28° S, 61° E and checks the first site's profiled LLSVP information against 6.2796 × 10⁻⁵ per Mt yr. It exits before starting the global scan.
+`python3 -B run.py` performs the following end-to-end checks in an isolated temporary directory without modifying the repository:
 
-To recompute the analysis in a fresh checkout, run
+1. Verifies fixed reference inputs and baseline designs against `BASELINE.sha256`, the full package manifest `SHA256SUMS`, and the code manifest `program.sha256`.
+2. Reconstructs the baseline and constrained observatory network designs (`network/design.py`, `network/constraints.py`), certifies global optimality and runner-up exclusions (`network/verify.py`, `network/runner_up.py`), computes simultaneous multi-site discovery power (`network/power_layout.py`, `power/`), and reproduces the depth-centered lateral-contrast network (`network/lateral.py`).
+3. Cross-checks nonlinear refit trajectories, cross-section and oscillation parameter variations, low-energy threshold integrals, and numerical convergence tables.
+
+Floating-point comparisons use `rtol = 1e-7`, `atol = 1e-8`, with a 1e-6 Gt mass-resolution margin for runner-up pair exclusion. When run standalone outside the full manuscript build tree, manuscript text/PDF checks are explicitly skipped and reported as such.
+
+The `unittest` suite (`validation/test_replay.py`) verifies coordinate-permutation invariance of optimal layouts, intentional mismatch rejection, nonlinear endpoint perturbations, and missing-artifact guards entirely in memory/temporary directories without requiring a GPU or external batch archives.
+
+## Replaying Archived Rate Batches
+
+Full per-site 12-sector rate batches (239 files from `batch_00000.npz` to `batch_19040.npz`, stride 80, covering 19,105 ocean grid points) can be verified when supplied locally:
 
 ```sh
-make reproduce
-make validate
-make figures
+python3 -B run.py --batches /data/nominal
+python3 -B run.py --batches /data/nominal --centered-batches /data/centered
 ```
 
-These commands replace the corresponding output files. `make reproduce` can start with an empty `results/` directory. Its three stages run in the following order.
+| Flag | Required files in archive directory | Verification performed |
+|---|---|---|
+| `--batches` | Nominal rate batches (optional `config.json`) | Verifies `config.json` SHA-256 if supplied; validates every batch checksum, embedded token, coordinates, 7-template rates, and Fisher matrices against bundled reference controls. |
+| `--centered-batches` | Depth-centered batches, `config.json`, and `control.npz` (requires `--batches`) | Checks metadata hashes, control coordinates, and depth-mean subtraction; re-sums centered province rates and plume rates across all 19,105 records. |
 
-| Target | Program | Product in `results/` |
-| --- | --- | --- |
-| `make facilities` | [facilities.py](src/facilities.py) | `semucb_8fac_results.json` with profiled Poisson fits, sampled chord searches and convergence checks |
-| `make scan` | [scan_1b.py](src/scan_1b.py) | `semucb_global_grids.npz` with nine information maps on the 181 × 360 latitude-longitude grid |
-| `make roadmap` | [roadmap.py](src/roadmap.py) | `semucb_roadmap_results.json` with site selection from the global grids, detector comparisons and mass projections |
+Flattened ray-resolved 12-sector rate arrays follow `(zenith, azimuth, energy, final_state)` axis order (last axis fastest).
 
-The accelerated scan uses a quadratic approximation for each layer propagator. With fractional density change `f`, it evaluates `U(f) ≈ U(0) + f D1 + f² D2`. Here `D1` is the analytical Fréchet derivative of the matrix exponential with respect to `f` at zero. With `δ = 0.005`, the second coefficient is `D2 = [U(δ) − U(0) − δ D1] / δ²`. The products of these layer matrices retain the ordering along the chord. For the 1 GeV threshold and 12% energy resolution in the map, the largest migration probability for the first three true-energy bins was 4.40 × 10⁻¹⁴. The scan omits those bins below approximately 0.536 GeV and evaluates the remaining 162 sub-energies together.
+## Full GPU Propagation, Source Checks, and Figure Regeneration
 
-`make smoke-fast` checks the accelerated path at the two reference sites. `make scan-reference` uses [scan180.py](src/scan180.py) for direct Cardano propagation at all 180 energies. The maximum relative difference in the sampled comparison with the direct calculation was 1.4 × 10⁻⁶. Both scan commands write the same grid filename. Save a copy before comparing the two. They resume separately from completed 90-site blocks in `results/scan_1b/` and `results/scan180/`. Move the relevant checkpoint directory aside before changing model assumptions, code or inputs.
+Full first-principles propagation requires NVIDIA CUDA and `cupy` (verified with CuPy 14.1.1). Figure regeneration additionally requires `matplotlib`, seismic tomography inputs (SEMUCB-WM1 and S40RTS), and Natural Earth coastlines. Place third-party external inputs under `/data/inputs` matching the relative paths and digests in `GPU_INPUTS.sha256` (and `SOURCES.sha256` for raw source verification); the ETOPO1 bathymetry grid (`input_data/etopo1_1deg.npz`) is bundled.
 
-`make roadmap` by itself uses the existing grid file. `make validate` uses both result JSON files and writes `cc_check.json` and `response_checks.json`. It tests the cross-section weights, zenith migration at quadrature nodes, energy subdivision, simultaneous province propagation and larger density amplitudes. Numerical roundoff and the allocation of blocks to CPU and GPU workers can change the last digits.
+```sh
+python3 -B run.py --inputs /data/inputs --sources
+python3 -B run.py --inputs /data/inputs --gpu-check
+python3 -B run.py --inputs /data/inputs --profiles /data/new_profiles
+python3 -B run.py --inputs /data/inputs --scan /data/new_scan
+python3 -B run.py --inputs /data/inputs --lateral /data/new_centered --batches /data/nominal
+python3 -B run.py --inputs /data/inputs --figures /data/new_figures
+```
 
-## Interpreting the results
+- `--sources`: Rebuilds SEMUCB-WM1 and S40RTS density templates from NetCDF grids; checks 65,160 ETOPO1 nodes, facility fluxes, and 480 PREM chord intersections, densities, electron fractions, Earth mass, and moment of inertia.
+- `--gpu-check`: Performs direct ray evolution at eight control stations and compares against segment interpolation, CPU diagonalization on radial PREM, flux controls, and seven-facility cross-section checks.
+- `--profiles`: Re-propagates combined density fields from linear Poisson refit endpoints with fixed sites and mass shares, recomputes 6- and 24-point low-threshold integrals, and checks cross-section, mixing-parameter, and mass-ordering variants.
+- `--scan`: Re-propagates both nominal and depth-centered 20 km-step global grids from scratch (requires tens of GB of storage and GPU compute time) and verifies all single-site, dual-site, and global network bounds.
+- `--lateral`: Recomputes the depth-centered scan using externally supplied nominal rate batches and independent direct-propagation control checks.
+- `--figures`: Regenerates all eight publication PDFs (Figs. 1–4 and Figs. S1–S4) in the target directory.
 
-- The main network includes IceCube Upgrade and excludes DeepCore. The DeepCore-only alternative retains the same six other facilities. Adding both IceCube configurations assumes independent samples and is an idealized comparison.
-- The joint LLSVP statistic tests zero amplitudes for both provinces with three plume amplitudes free. Individual province tests have a different null hypothesis. Matched two-template comparisons use only the provinces for both seismic models. The 13-plume template has a single amplitude.
-- Facility forecasts and site-level roadmap calculations propagate each template directly. The global scan uses the layer approximation described above. The fit combines the resulting event-rate differences linearly with signed amplitudes. Global maps use Fisher information. The 3σ threshold is a reference exposure criterion, with the number of tested amplitudes setting the chi-square critical value.
-- The calculation uses 30 logarithmic bins from 0.3 to 100 GeV with six true-energy subdivisions per bin. Gaussian energy migration is integrated above the reconstructed threshold, with upper overflow in the final bin. The nominal zenith response averages over uniform true cosine within each bin and discards reconstructed downgoing events. Azimuth remains unsmeared.
-- The chord search refines selected starting points locally. Its reported extrema are sampled values. The ocean-depth screen uses the sampled bathymetry only. Propagation always places detectors 3 km below the reference surface.
+## Repository Structure
 
-The [MIT license](LICENSE) applies to the project code. The data retain their respective source terms and attribution requirements.
+- `run.py` — Unified entry point for checksum validation, frozen-data replay, batch verification, GPU propagation, and figure generation.
+- `network/` — Global convex minimax network optimization, dual optimality certificates, runner-up exclusions, simultaneous discovery power, nonlinear refits, and frozen comparison/variant outputs (`network/frozen/`, `network/comparison/`, `network/variants/`).
+- `power/` — Simultaneous two-province discovery power, template-mismatch penalties, low-energy cutoff studies, and boundary checks.
+- `scripts/` — Three-flavor neutrino evolution (`evolution.py`, `propagation.py`, `gpu_exact_oscprob.py`), 3D Earth density models (`earth_model_3d.py`), facility models (`facilities.py`, `flux_inputs.py`, `roadmap.py`), and plotting/physics utilities (`scripts/physics/`).
+- `outputs/` — Frozen derived results for the seven-facility study, global grids, detector response checks, profile endpoints, and lateral/angular controls.
+- `validation/` — Delivery consistency checks, ray-rate and bathymetry audits, and unit tests (`test_replay.py`).
+- `input_data/` — Bundled 1° ETOPO1 bathymetry grid (`etopo1_1deg.npz`).
+- `BASELINE.sha256`, `SHA256SUMS`, `program.sha256`, `GPU_INPUTS.sha256`, `SOURCES.sha256` — Cryptographic manifests for bundled and external artifacts.
+
+## Data Availability & Licensing
+
+The code in this repository is released under the [MIT License](LICENSE). Derived datasets are available from the corresponding author upon reasonable request; third-party seismic, bathymetry, flux, and coastline inputs remain subject to their original licenses.

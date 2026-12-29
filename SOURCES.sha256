@@ -1,0 +1,9 @@
+28805e0ebe880819968d3acf736b49f77fbcfaa296cb3ee06005cd857df47f92  input_data/etopo1_1deg.csv
+f0c1b51f79b9b2217b9f71d04e9637e0e68382ac8250859ee44d96d79145dc71  input_data/earth_models/SEMUCB-WM1_dvs.nc
+4ebd0ca09731a593c7960ced6a8ddde0abbe03fa91e49e70cf897dd41019c73e  input_data/earth_models/S40RTS_dvs.nc
+271f1c4c1908312bac6b29d158ea1356544beafc129f260005300913aa5ea283  input_data/ne_50m_coastline.geojson
+f5d53271ab4ded39ea8a4a6fa9d611ea118985ec8da7a7b1ae93612fae7505cc  input_data/atm_nu_flux_data/DUNE/solar-min_with-muon-in-earth/dune-ally-20-12-solmin.d
+82bf5b3a200c4ee68e4cb4f2fa41bfc516df0438ca69e69f59c3cc523e6979aa  input_data/atm_nu_flux_data/SK/solar-min_with-muon-in-earth/kam-ally-20-12-solmin.d
+0ea815ad3a482bc601b6a45983d65da2d5cf3ff88165df83cceab1aa6676abc1  input_data/atm_nu_flux_data/KM3NeT-ORCA/solar-min_with-muon-in-earth/orca-ally-20-12-solmin.d
+393b17914e545b00da912ee5e6af67db0d5deb8dbae17297baa46770754338fd  input_data/atm_nu_flux_data/IceCube/solar-min_with-muon-in-earth/icecube-ally-20-12-solmin.d
+d1beac1eb84d31c786bc5a5481491c94eb1cb76bfb4de2c5ed6658de929511d9  input_data/atm_nu_flux_data/INO/solar-min_without-muon-in-earth/ino-ally-20-01-solmin.d

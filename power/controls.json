@@ -1,0 +1,29 @@
+{
+  "directions": 180,
+  "horizon": 0.5,
+  "normalized_change": 2.343385920278357e-06,
+  "nonnegative": [
+    {
+      "null": 0,
+      "tail_at_9": 0.00266,
+      "quantile": 8.97478867282981
+    },
+    {
+      "null": 1,
+      "tail_at_9": 0.0029,
+      "quantile": 9.117990272144658
+    }
+  ],
+  "box": [
+    {
+      "null": 0,
+      "tail_at_9": 0.00258,
+      "quantile": 8.895388370250899
+    },
+    {
+      "null": 1,
+      "tail_at_9": 0.00231,
+      "quantile": 8.657452270899924
+    }
+  ]
+}

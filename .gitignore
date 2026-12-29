@@ -4,8 +4,3 @@ __pycache__/
 *.so
 *.o
 .DS_Store
-results/scan180/
-results/earth_model_3d_templates.npz
-results/scan_1b/
-figures/*
-!figures/*.pdf
